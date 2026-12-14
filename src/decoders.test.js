@@ -13,6 +13,19 @@ test('Unicode decoding: BMP, surrogate pairs, and code points', () => {
   assert.throws(() => decodeUnicode('\\uD83D'), { code: 'unpairedSurrogate' });
 });
 
+test('Unicode decoding: decoded backslashes are not decoded again', () => {
+  assert.equal(decodeUnicode('\\u{5C}u0041'), '\\u0041');
+  assert.equal(decodeUnicode('\\u{5C}x41'), '\\x41');
+  assert.equal(decodeUnicode('\\u005Cu0041'), '\\u0041');
+  assert.equal(decodeUnicode('\\x5Cu0041'), '\\u0041');
+});
+
+test('Unicode decoding: long escape sequences', () => {
+  const count = 300000;
+  assert.equal(decodeUnicode('\\u0041'.repeat(count)), 'A'.repeat(count));
+  assert.equal(decodeUnicode('\\uD83D\\uDE00'.repeat(count)), '😀'.repeat(count));
+});
+
 test('Base64 and Base64URL decoding: UTF-8 and invalid input', () => {
   assert.equal(decodeBase64('7ZWc6riA'), '한글');
   assert.equal(decodeBase64('8J-agA'), '🚀');

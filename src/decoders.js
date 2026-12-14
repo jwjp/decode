@@ -40,20 +40,20 @@ export function decodeUnicode(input) {
     throw decodeError('invalidUnicodeEscape');
   }
 
-  const decoded = input
-    .replace(/\\u\{([0-9a-fA-F]{1,6})\}/g, (_, hex) => {
-      const codePoint = Number.parseInt(hex, 16);
-      if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-        throw decodeError('invalidCodePoint');
+  // Decode every escape in one pass so that decoded text is never decoded again.
+  const decoded = input.replace(
+    /\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})/g,
+    (_, codePointHex, unitHex, byteHex) => {
+      if (codePointHex !== undefined) {
+        const codePoint = Number.parseInt(codePointHex, 16);
+        if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+          throw decodeError('invalidCodePoint');
+        }
+        return String.fromCodePoint(codePoint);
       }
-      return String.fromCodePoint(codePoint);
-    })
-    .replace(/(?:\\u[0-9a-fA-F]{4})+/g, (sequence) => {
-      const units = [...sequence.matchAll(/\\u([0-9a-fA-F]{4})/g)]
-        .map((match) => Number.parseInt(match[1], 16));
-      return String.fromCharCode(...units);
-    })
-    .replace(/\\x([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+      return String.fromCharCode(Number.parseInt(unitHex ?? byteHex, 16));
+    },
+  );
 
   for (let index = 0; index < decoded.length; index += 1) {
     const unit = decoded.charCodeAt(index);
