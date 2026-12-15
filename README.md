@@ -23,7 +23,9 @@ When you paste text, the tool suggests the formats it looks like (for input up t
 
 For a JWT, the issue, start, and expiry times are shown in your time zone, along with a warning if the token is expired or unsigned.
 
-If the result is not UTF-8 text, its bytes are shown as hex. For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time.
+URL, Base64, Hex, and Binary input can also be read as EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, or Windows-1252 text. If the result is not text, its bytes are shown as hex, with a preview for PNG, JPEG, GIF, and WebP images. **Save** downloads the result as a file.
+
+For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time.
 
 Use the **Decode / Encode** switch to choose a direction. JWT is available only in Decode because encoding a usable JWT requires signing.
 

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const input = (page) => page.locator('#input');
@@ -41,6 +42,9 @@ for (const width of [320, 390, 800]) {
       await page.locator(`[data-language="${language}"]`).click();
       await input(page).fill('\\x48\\x65\\x6C');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const overflowing = await page.locator('.panel-top').evaluateAll((headers) => headers
+        .filter((header) => header.scrollWidth > header.clientWidth || header.scrollHeight > header.clientHeight).length);
+      expect(overflowing).toBe(0);
     }
   });
 }
@@ -97,6 +101,47 @@ test('long input is converted after a pause', async ({ page }) => {
   await input(page).fill('41 '.repeat(100_000));
   await expect(page.locator('#output-count')).toHaveText('100000 characters');
   await expect(status(page)).toHaveText('Decoded');
+});
+
+test('bytes can be read as EUC-KR', async ({ page }) => {
+  await input(page).fill('%C7%D1%B1%DB');
+  await expect(output(page)).toHaveText('C7 D1 B1 DB');
+  await expect(status(page)).toContainText('Not UTF-8');
+  await page.locator('#charset').selectOption('euc-kr');
+  await expect(output(page)).toHaveText('한글');
+  await page.locator('[data-language="ko"]').click();
+  await expect(output(page)).toHaveText('한글');
+  await format(page, 'unicode').click();
+  await expect(page.locator('#charset-option')).toBeHidden();
+});
+
+test('a Base64 image is previewed and saved unchanged', async ({ page }) => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  await format(page, 'base64').click();
+  await input(page).fill(`data:image/png;base64,${png}`);
+  await expect(page.locator('#preview img')).toBeVisible();
+  await expect(page.locator('#use-result-button')).toBeDisabled();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save-button').click()]);
+  expect(download.suggestedFilename()).toBe('decoded.png');
+  expect((await readFile(await download.path())).toString('base64')).toBe(png);
+  // A damaged image has no preview, and a new result removes the old one.
+  await input(page).fill('iVBORw0KGgo=');
+  await expect(status(page)).toContainText('PNG');
+  await expect(page.locator('#preview')).toBeHidden();
+});
+
+test('text is saved as a text file', async ({ page }) => {
+  await input(page).fill('%ED%95%9C');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save-button').click()]);
+  expect(download.suggestedFilename()).toBe('decoded.txt');
+  expect(await readFile(await download.path(), 'utf8')).toBe('한');
+});
+
+test('only the start of large binary data is shown', async ({ page }) => {
+  await format(page, 'hex').click();
+  await input(page).fill('FF'.repeat(60_000));
+  await expect(output(page)).toContainText('first 10000 of 60000 bytes');
+  await expect(page.locator('#output-count')).toHaveText('60000 bytes');
 });
 
 test('JWT details show expiry and unsigned tokens', async ({ page }) => {

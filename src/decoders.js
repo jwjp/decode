@@ -1,16 +1,17 @@
-// ignoreBOM keeps a leading U+FEFF in the result instead of dropping it silently.
-const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+// Text encodings that the byte-based formats (URL, Base64, Hex, and Binary) can be read as.
+export const charsets = ['utf-8', 'euc-kr', 'shift_jis', 'gb18030', 'big5', 'utf-16le', 'windows-1252'];
 
 function decodeError(code, details) {
   return Object.assign(new Error(code), { code, ...details });
 }
 
-function decodeUtf8(bytes) {
+function decodeText(bytes, charset = 'utf-8') {
   try {
-    return utf8Decoder.decode(bytes);
+    // ignoreBOM keeps a leading U+FEFF in the result instead of dropping it silently.
+    return new TextDecoder(charset, { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
-    // The bytes let the UI show the data even though it is not UTF-8 text.
-    throw decodeError('invalidUtf8', { bytes });
+    // The bytes let the UI show the data even though it is not text in this encoding.
+    throw decodeError('invalidText', { bytes });
   }
 }
 
@@ -30,15 +31,18 @@ function decodeBase64Bytes(input) {
   }
 }
 
-export function decodeUrl(input, { plusAsSpace = true } = {}) {
+export function decodeUrl(input, { plusAsSpace = true, charset = 'utf-8' } = {}) {
   // A % before a space, punctuation, or the end of the text is a plain percent sign, as in "100% sure".
   const escaped = (plusAsSpace ? input.replace(/\+/g, ' ') : input).replace(/%(?![0-9a-z])/gi, '%25');
   if (/%(?![0-9a-f]{2})/i.test(escaped)) throw decodeError('invalidUrl');
 
   try {
-    return decodeURIComponent(escaped);
+    if (charset === 'utf-8') return decodeURIComponent(escaped);
+    // Characters that are already readable stay as they are. ASCII is included with the escapes
+    // because the second byte of a character can be an unescaped letter, as in "%8CA".
+    return escaped.replace(/[\x00-\x7f]+/g, (run) => decodeText(percentDecodeBytes(run), charset));
   } catch {
-    return decodeUtf8(percentDecodeBytes(escaped));
+    return decodeText(percentDecodeBytes(escaped), charset);
   }
 }
 
@@ -106,24 +110,24 @@ export function decodeUnicode(input) {
   return decoded;
 }
 
-export function decodeBase64(input) {
-  return decodeUtf8(decodeBase64Bytes(input));
+export function decodeBase64(input, { charset } = {}) {
+  return decodeText(decodeBase64Bytes(input), charset);
 }
 
-export function decodeHex(input) {
+export function decodeHex(input, { charset } = {}) {
   const compact = input.trim().replace(/(?:0x|\\x)/gi, '').replace(/[\s,;:-]/g, '');
   if (!compact || compact.length % 2 !== 0 || /[^0-9a-f]/i.test(compact)) {
     throw decodeError('invalidHex');
   }
-  return decodeUtf8(parseBytes(compact, 2, 16));
+  return decodeText(parseBytes(compact, 2, 16), charset);
 }
 
-export function decodeBinary(input) {
+export function decodeBinary(input, { charset } = {}) {
   const compact = input.replace(/\s/g, '');
   if (!compact || compact.length % 8 !== 0 || /[^01]/.test(compact)) {
     throw decodeError('invalidBinary');
   }
-  return decodeUtf8(parseBytes(compact, 8, 2));
+  return decodeText(parseBytes(compact, 8, 2), charset);
 }
 
 export function decodeJsonString(input) {
