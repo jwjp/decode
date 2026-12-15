@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite';
+import { fillPage, renderSitemap } from './src/static.js';
+import { pagePath, pages } from './src/pages.js';
 
 // Lets the browser enforce the promise that input never leaves the page.
 const contentSecurityPolicy = [
@@ -13,8 +15,10 @@ const contentSecurityPolicy = [
   "form-action 'none'",
 ].join('; ');
 
+const base = '/decode/';
+
 export default defineConfig(({ command, isPreview }) => ({
-  base: command === 'build' || isPreview ? '/decode/' : '/',
+  base: command === 'build' || isPreview ? base : '/',
   build: {
     // Inlined fonts would become data: URLs, which the policy blocks.
     assetsInlineLimit: 0,
@@ -29,5 +33,26 @@ export default defineConfig(({ command, isPreview }) => ({
       attrs: { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy },
       injectTo: 'head-prepend',
     }],
+  }, {
+    // Turns the built index.html into one page per language and format, plus a sitemap.
+    name: 'static-pages',
+    apply: 'build',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const template = bundle['index.html'].source;
+        for (const page of pages) {
+          const source = fillPage(template, page, base);
+          const fileName = `${pagePath(page)}index.html`;
+          if (fileName === 'index.html') bundle['index.html'].source = source;
+          else this.emitFile({ type: 'asset', fileName, source });
+        }
+        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: renderSitemap(base) });
+      },
+    },
+  }, {
+    name: 'dev-page',
+    apply: 'serve',
+    transformIndexHtml: (html) => fillPage(html, { language: 'en', format: null }, '/'),
   }],
 }));

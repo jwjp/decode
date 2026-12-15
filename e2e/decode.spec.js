@@ -158,9 +158,61 @@ test('JWT details show expiry and unsigned tokens', async ({ page }) => {
   await expect(page.locator('#token-details')).toBeHidden();
 });
 
+test('format pages work without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+  await page.goto('ko/base64/');
+  await expect(page).toHaveTitle('Base64 디코더 · 인코더 — decode');
+  await expect(page.locator('h1')).toHaveText('Base64 디코더 · 인코더');
+  await page.locator('.guide a', { hasText: 'Hex' }).click();
+  await expect(page).toHaveURL(/\/decode\/ko\/hex\/$/);
+  await context.close();
+});
+
+test('a format page opens its format, and the static page matches the running one', async ({ page, request }) => {
+  for (const path of ['ko/html/', 'jwt/']) {
+    const html = await (await request.get(path)).text();
+    await page.goto(path);
+    await expect(format(page, path.split('/').at(-2))).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#sample-button').click();
+    await expect(output(page)).toHaveText(await page.locator('.guide-example dd').last().innerText());
+    const guide = await page.evaluate((source) => {
+      const staticPage = new DOMParser().parseFromString(source, 'text/html');
+      return ['#guide', '.format-grid', '.intro'].map((selector) => (
+        staticPage.querySelector(selector).innerHTML === document.querySelector(selector).innerHTML
+      ));
+    }, html);
+    expect(guide).toEqual([true, true, true]);
+  }
+});
+
+test('the address follows the format and language but never the text', async ({ page }) => {
+  await input(page).fill('secret');
+  await format(page, 'hex').click();
+  await expect(page).toHaveURL(/\/decode\/hex\/$/);
+  await page.locator('[data-language="ko"]').click();
+  await expect(page).toHaveURL(/\/decode\/ko\/hex\/$/);
+  await expect(input(page)).toHaveValue('secret');
+  await format(page, 'jwt').click();
+  await page.locator('[data-mode="encode"]').click();
+  await expect(page).toHaveURL(/\/decode\/ko\/url\/$/);
+});
+
+test('every page in the sitemap exists', async ({ request, baseURL }) => {
+  const sitemap = await (await request.get('sitemap.xml')).text();
+  const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
+  expect(paths).toHaveLength(18);
+  for (const path of paths) {
+    const html = await (await request.get(new URL(path, baseURL).href)).text();
+    expect(html).toContain(`rel="canonical" href="https://jiwon.io${path}"`);
+  }
+  expect((await request.get('og-image.png')).headers()['content-type']).toBe('image/png');
+});
+
 test('the language choice is remembered', async ({ page }) => {
   await page.locator('[data-language="ko"]').click();
-  await page.reload();
+  await page.goto('./');
+  await expect(page).toHaveURL(/\/decode\/ko\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
   await expect(page.locator('#output-title')).toHaveText('결과');
 });
