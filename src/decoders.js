@@ -1,37 +1,74 @@
-const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+// ignoreBOM keeps a leading U+FEFF in the result instead of dropping it silently.
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-function decodeError(code) {
-  return Object.assign(new Error(code), { code });
+function decodeError(code, details) {
+  return Object.assign(new Error(code), { code, ...details });
 }
 
 function decodeUtf8(bytes) {
   try {
     return utf8Decoder.decode(bytes);
   } catch {
-    throw decodeError('invalidUtf8');
+    // The bytes let the UI show the data even though it is not UTF-8 text.
+    throw decodeError('invalidUtf8', { bytes });
   }
 }
 
 function decodeBase64Bytes(input) {
-  const normalized = input.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  const normalized = input.replace(/^\s*data:[^,]*;base64,/i, '').replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
   if (!normalized || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized) || normalized.length % 4 === 1) {
     throw decodeError('invalidBase64');
   }
 
   try {
     const binary = atob(normalized);
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < bytes.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes;
   } catch {
     throw decodeError('invalidBase64');
   }
 }
 
-export function decodeUrl(input) {
+export function decodeUrl(input, { plusAsSpace = true } = {}) {
+  // A % before a space, punctuation, or the end of the text is a plain percent sign, as in "100% sure".
+  const escaped = (plusAsSpace ? input.replace(/\+/g, ' ') : input).replace(/%(?![0-9a-z])/gi, '%25');
+  if (/%(?![0-9a-f]{2})/i.test(escaped)) throw decodeError('invalidUrl');
+
   try {
-    return decodeURIComponent(input.replace(/\+/g, ' '));
+    return decodeURIComponent(escaped);
   } catch {
-    throw decodeError('invalidUrl');
+    return decodeUtf8(percentDecodeBytes(escaped));
   }
+}
+
+function percentDecodeBytes(input) {
+  const source = new TextEncoder().encode(input);
+  const bytes = new Uint8Array(source.length);
+  let length = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    if (source[index] === 0x25) {
+      bytes[length++] = Number.parseInt(String.fromCharCode(source[index + 1], source[index + 2]), 16);
+      index += 2;
+    } else {
+      bytes[length++] = source[index];
+    }
+  }
+  return bytes.slice(0, length);
+}
+
+function parseBytes(digits, width, radix) {
+  const bytes = new Uint8Array(digits.length / width);
+  for (let index = 0; index < bytes.length; index += 1) {
+    let value = 0;
+    for (let offset = 0; offset < width; offset += 1) {
+      const unit = digits.charCodeAt(index * width + offset);
+      // Digits are 0x30-0x39. Letters a-f and A-F share their low 4 bits (1-6).
+      value = value * radix + (unit < 0x40 ? unit - 0x30 : (unit & 0xf) + 9);
+    }
+    bytes[index] = value;
+  }
+  return bytes;
 }
 
 export function decodeUnicode(input) {
@@ -78,8 +115,7 @@ export function decodeHex(input) {
   if (!compact || compact.length % 2 !== 0 || /[^0-9a-f]/i.test(compact)) {
     throw decodeError('invalidHex');
   }
-  const bytes = Uint8Array.from(compact.match(/.{2}/g), (hex) => Number.parseInt(hex, 16));
-  return decodeUtf8(bytes);
+  return decodeUtf8(parseBytes(compact, 2, 16));
 }
 
 export function decodeBinary(input) {
@@ -87,8 +123,7 @@ export function decodeBinary(input) {
   if (!compact || compact.length % 8 !== 0 || /[^01]/.test(compact)) {
     throw decodeError('invalidBinary');
   }
-  const bytes = Uint8Array.from(compact.match(/.{8}/g), (bits) => Number.parseInt(bits, 2));
-  return decodeUtf8(bytes);
+  return decodeUtf8(parseBytes(compact, 8, 2));
 }
 
 export function decodeJsonString(input) {
@@ -101,27 +136,50 @@ export function decodeJsonString(input) {
   }
 }
 
+// Indents JSON without rebuilding its values, so large integers keep every digit.
+// The source must already be valid JSON.
+function formatJson(source) {
+  const tokens = source.match(/"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g);
+  let depth = 0;
+  let result = '';
+  const newline = () => `\n${'  '.repeat(depth)}`;
+
+  tokens.forEach((token, index) => {
+    if (token === '{' || token === '[') {
+      depth += 1;
+      result += token;
+      if (tokens[index + 1] !== '}' && tokens[index + 1] !== ']') result += newline();
+    } else if (token === '}' || token === ']') {
+      depth -= 1;
+      if (tokens[index - 1] !== '{' && tokens[index - 1] !== '[') result += newline();
+      result += token;
+    } else if (token === ',') {
+      result += `,${newline()}`;
+    } else if (token === ':') {
+      result += ': ';
+    } else {
+      result += token[0] === '"' ? JSON.stringify(JSON.parse(token)) : token;
+    }
+  });
+  return result;
+}
+
+function decodeTokenJson(part) {
+  const source = decodeBase64(part).replace(/^\uFEFF/, '');
+  const value = JSON.parse(source);
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error();
+  return formatJson(source);
+}
+
 export function decodeJwt(input) {
-  const parts = input.trim().split('.');
+  const parts = input.trim().replace(/^(?:Authorization:\s*)?Bearer\s+/i, '').split('.');
   if (![2, 3].includes(parts.length) || !parts[0] || !parts[1]) {
     throw decodeError('invalidTokenParts');
   }
 
   try {
-    const first = JSON.parse(decodeBase64(parts[0]));
-    if (first === null || typeof first !== 'object' || Array.isArray(first)) {
-      throw new Error();
-    }
-
-    if (parts.length === 2) {
-      return JSON.stringify(first, null, 2);
-    }
-
-    const payload = JSON.parse(decodeBase64(parts[1]));
-    if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw new Error();
-    }
-    return `${JSON.stringify(first, null, 2)}\n\n${JSON.stringify(payload, null, 2)}`;
+    const first = decodeTokenJson(parts[0]);
+    return parts.length === 2 ? first : `${first}\n\n${decodeTokenJson(parts[1])}`;
   } catch {
     throw decodeError('invalidTokenJson');
   }

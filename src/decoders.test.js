@@ -5,6 +5,34 @@ import { decodeUrl, decodeUnicode, decodeBase64, decodeHex, decodeBinary, decode
 test('URL decoding: UTF-8, plus signs, and invalid percent escapes', () => {
   assert.equal(decodeUrl('%ED%95%9C+%EA%B8%80'), '한 글');
   assert.throws(() => decodeUrl('%ZZ'), { code: 'invalidUrl' });
+  assert.throws(() => decodeUrl('%ED%95%9'), { code: 'invalidUrl' });
+});
+
+test('URL decoding: literal percent signs and optional plus handling', () => {
+  assert.equal(decodeUrl('100% sure %ED%95%9C 50%'), '100% sure 한 50%');
+  assert.equal(decodeUrl('a+b%2Bc', { plusAsSpace: false }), 'a+b+c');
+  assert.equal(decodeUrl('a+b%2Bc'), 'a b+c');
+});
+
+test('bytes that are not UTF-8 are attached to the error', () => {
+  const hasBytes = (...bytes) => (error) => {
+    assert.equal(error.code, 'invalidUtf8');
+    assert.deepEqual([...error.bytes], bytes);
+    return true;
+  };
+  assert.throws(() => decodeUrl('a%C7%D1'), hasBytes(0x61, 0xc7, 0xd1));
+  assert.throws(() => decodeBase64('iVBORw=='), hasBytes(0x89, 0x50, 0x4e, 0x47));
+  assert.throws(() => decodeHex('c7 D1'), hasBytes(0xc7, 0xd1));
+});
+
+test('a leading BOM is kept', () => {
+  assert.equal(decodeHex('EF BB BF 48 69'), '\uFEFFHi');
+  assert.equal(decodeBase64('77u/SGk='), '\uFEFFHi');
+});
+
+test('Base64 data URLs', () => {
+  assert.equal(decodeBase64('data:text/plain;charset=utf-8;base64,SGVsbG8='), 'Hello');
+  assert.throws(() => decodeBase64('data:text/plain,Hello'), { code: 'invalidBase64' });
 });
 
 test('Unicode decoding: BMP, surrogate pairs, and code points', () => {
@@ -48,4 +76,15 @@ test('JSON string and token decoding', () => {
   assert.deepEqual(JSON.parse(decodeJwt('eyJmb28iOiJiYXIifQ.c2lnbmF0dXJl')), { foo: 'bar' });
   assert.throws(() => decodeJwt('bad.token'), { code: 'invalidTokenJson' });
   assert.throws(() => decodeJwt('one'), { code: 'invalidTokenParts' });
+  assert.equal(decodeJwt(`Bearer ${token}`), decodeJwt(token));
+  assert.equal(decodeJwt(`Authorization: Bearer ${token}`), decodeJwt(token));
+});
+
+test('token JSON keeps exact numbers and matches JSON.stringify formatting', () => {
+  const toToken = (json) => `${Buffer.from(json).toString('base64url')}.x`;
+  assert.equal(decodeJwt(toToken('{"id":12345678901234567890,"n":1.0}')), '{\n  "id": 12345678901234567890,\n  "n": 1.0\n}');
+  const value = { text: 'a"b\\c{[,:]}\n한', empty: {}, list: [], nested: [1, { ok: true, none: null }, [-2.5]] };
+  assert.equal(decodeJwt(toToken(JSON.stringify(value))), JSON.stringify(value, null, 2));
+  assert.equal(decodeJwt(toToken('{"a":"\\uD55C"}')), '{\n  "a": "한"\n}');
+  assert.equal(decodeJwt(toToken('{ }')), '{}');
 });

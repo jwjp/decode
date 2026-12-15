@@ -1,8 +1,8 @@
 # decode
 
-An open-source text encoder and decoder that runs in your browser. Your input is processed locally and is not sent to a server.
+An open-source text encoder and decoder that runs in your browser. Your input is processed locally and is not sent to a server. The published page has a Content Security Policy that blocks outside connections, and its fonts are served from the same site.
 
-**Try it:** https://jwjp.github.io/decode/
+**Try it:** https://jiwon.io/decode/
 
 English is the default language. Use the **EN / 한국어** switch to change languages; your choice is saved in this browser. [한국어 문서](README.ko.md)
 
@@ -10,7 +10,7 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 
 | Format | Decode example | Encode support |
 | --- | --- | --- |
-| URL | `%ED%95%9C+%EA%B8%80` | Percent encoding; spaces become `+` |
+| URL | `%ED%95%9C+%EA%B8%80` | Percent encoding; spaces become `+`. When decoding, you can choose whether `+` means a space |
 | Unicode | `\uD55C\uAE00` | Escapes non-ASCII characters, controls, and backslashes |
 | Base64 | `7ZWc6riA` | Encodes UTF-8 text as Base64 |
 | HTML entities | `&lt;div&gt;` | Escapes `&`, `<`, `>`, quotes, and apostrophes |
@@ -18,6 +18,8 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 | Binary | `01001000 01101001` | Encodes UTF-8 bytes as 8-bit groups |
 | JSON string | `"Hello\nworld"` | Quotes and escapes text as a JSON string |
 | JWT / token | `header.payload.signature`, `payload.signature` | Decode only. Shows the header and payload of a 3-part JWT, or the first JSON object of a 2-part token. Does not verify signatures. |
+
+If the result is not UTF-8 text, its bytes are shown as hex. For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time.
 
 Use the **Decode / Encode** switch to choose a direction. JWT is available only in Decode because encoding a usable JWT requires signing.
 
@@ -47,4 +49,4 @@ Bug reports, feature requests, and pull requests are welcome. See [CONTRIBUTING.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The bundled fonts use the SIL Open Font License 1.1; see [font licenses](public/font-licenses.txt).

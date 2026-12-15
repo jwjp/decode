@@ -1,12 +1,15 @@
+import '@fontsource-variable/dm-sans/index.css';
+import '@fontsource-variable/noto-sans-kr/index.css';
+import '@fontsource/dm-mono/latin-400.css';
 import './style.css';
 import { decoders } from './decoders.js';
-import { encoders } from './encoders.js';
+import { bytesToHex, encoders } from './encoders.js';
 
 const formats = [
   {
     id: 'url', code: '%',
-    en: { name: 'URL', description: 'Decode percent escapes and convert + to spaces.', sample: 'Hello%2C+world%21', placeholder: 'Hello%2C+world%21' },
-    ko: { name: 'URL', description: '퍼센트 인코딩과 + 문자를 변환합니다.', sample: 'Hello%2C+%EC%84%B8%EA%B3%84%21', placeholder: 'Hello%2C+world%21' },
+    en: { name: 'URL', description: 'Decode percent escapes as UTF-8 text.', sample: 'Hello%2C+world%21', placeholder: 'Hello%2C+world%21' },
+    ko: { name: 'URL', description: '퍼센트 인코딩을 UTF-8 텍스트로 변환합니다.', sample: 'Hello%2C+%EC%84%B8%EA%B3%84%21', placeholder: 'Hello%2C+world%21' },
   },
   {
     id: 'unicode', code: '\\u',
@@ -15,8 +18,8 @@ const formats = [
   },
   {
     id: 'base64', code: '64',
-    en: { name: 'Base64', description: 'Decode Base64 or Base64URL as UTF-8 text.', sample: 'SGVsbG8sIHdvcmxkIQ==', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
-    ko: { name: 'Base64', description: 'Base64 또는 Base64URL을 UTF-8 텍스트로 변환합니다.', sample: '7JWI64WV7ZWY7IS47JqU', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
+    en: { name: 'Base64', description: 'Decode Base64, Base64URL, or a Base64 data URL as UTF-8 text.', sample: 'SGVsbG8sIHdvcmxkIQ==', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
+    ko: { name: 'Base64', description: 'Base64, Base64URL, Base64 data URL을 UTF-8 텍스트로 변환합니다.', sample: '7JWI64WV7ZWY7IS47JqU', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
   },
   {
     id: 'html', code: '&;',
@@ -78,13 +81,13 @@ const encodeFormats = {
 
 const modeCopy = {
   en: {
-    decode: { pageTitle: 'decode — Text decoder', metaDescription: 'Decode URL, Unicode, Base64, HTML entities, Hex, and more in your browser.', heroFirst: 'Turn encoded text', heroSecond: 'into something readable.', intro: 'Paste an encoded string, choose a format, and see the result instantly.', workspaceLabel: 'Decoder workspace', formatLabel: 'Decoding format', formatHeading: 'Decoding format', workspaceHeading: 'Decode text', inputLabel: 'Text to decode', outputEmpty: 'Your decoded text will appear here.', success: 'Decoded', failure: 'Check the input format', formatCount: '08 FORMATS' },
-    encode: { pageTitle: 'decode — Text encoder', metaDescription: 'Encode URL, Unicode, Base64, HTML entities, Hex, and more in your browser.', heroFirst: 'Turn plain text', heroSecond: 'into encoded form.', intro: 'Enter text, choose a format, and see the encoded result instantly.', workspaceLabel: 'Encoder workspace', formatLabel: 'Encoding format', formatHeading: 'Encoding format', workspaceHeading: 'Encode text', inputLabel: 'Text to encode', outputEmpty: 'Your encoded text will appear here.', success: 'Encoded', failure: 'Could not encode this input', error: 'Could not encode this input.', formatCount: '07 FORMATS' },
+    decode: { pageTitle: 'decode — Text decoder', metaDescription: 'Decode URL, Unicode, Base64, HTML entities, Hex, and more in your browser.', heroFirst: 'Turn encoded text', heroSecond: 'into something readable.', intro: 'Paste an encoded string, choose a format, and see the result instantly.', workspaceLabel: 'Decoder workspace', formatLabel: 'Decoding format', formatHeading: 'Decoding format', workspaceHeading: 'Decode text', inputLabel: 'Text to decode', outputEmpty: 'Your decoded text will appear here.', success: 'Decoded', failure: 'Check the input format' },
+    encode: { pageTitle: 'decode — Text encoder', metaDescription: 'Encode URL, Unicode, Base64, HTML entities, Hex, and more in your browser.', heroFirst: 'Turn plain text', heroSecond: 'into encoded form.', intro: 'Enter text, choose a format, and see the encoded result instantly.', workspaceLabel: 'Encoder workspace', formatLabel: 'Encoding format', formatHeading: 'Encoding format', workspaceHeading: 'Encode text', inputLabel: 'Text to encode', outputEmpty: 'Your encoded text will appear here.', success: 'Encoded', failure: 'Could not encode this input', error: 'Could not encode this input.' },
     modeLabel: 'Conversion mode',
   },
   ko: {
-    decode: { pageTitle: 'decode — 텍스트 디코더', metaDescription: 'URL, Unicode, Base64, HTML, Hex 등 다양한 형식의 텍스트를 브라우저에서 디코딩하세요.', heroFirst: '복잡한 문자를', heroSecond: '읽을 수 있는 텍스트로.', intro: '인코딩된 문자열을 붙여넣으세요. 형식을 고르면 결과가 바로 나타납니다.', workspaceLabel: '디코더 작업 공간', formatLabel: '디코딩 형식', formatHeading: '디코딩 형식', workspaceHeading: '변환하기', inputLabel: '디코딩할 텍스트', outputEmpty: '여기에 디코딩 결과가 표시됩니다.', success: '디코딩 완료', failure: '형식을 확인해 주세요', formatCount: '08 형식' },
-    encode: { pageTitle: 'decode — 텍스트 인코더', metaDescription: 'URL, Unicode, Base64, HTML, Hex 등 다양한 형식의 텍스트를 브라우저에서 인코딩하세요.', heroFirst: '일반 텍스트를', heroSecond: '인코딩된 형태로.', intro: '텍스트를 입력하고 형식을 고르면 인코딩 결과가 바로 나타납니다.', workspaceLabel: '인코더 작업 공간', formatLabel: '인코딩 형식', formatHeading: '인코딩 형식', workspaceHeading: '변환하기', inputLabel: '인코딩할 텍스트', outputEmpty: '여기에 인코딩 결과가 표시됩니다.', success: '인코딩 완료', failure: '인코딩할 수 없는 입력입니다', error: '이 입력을 인코딩할 수 없습니다.', formatCount: '07 형식' },
+    decode: { pageTitle: 'decode — 텍스트 디코더', metaDescription: 'URL, Unicode, Base64, HTML, Hex 등 다양한 형식의 텍스트를 브라우저에서 디코딩하세요.', heroFirst: '복잡한 문자를', heroSecond: '읽을 수 있는 텍스트로.', intro: '인코딩된 문자열을 붙여넣으세요. 형식을 고르면 결과가 바로 나타납니다.', workspaceLabel: '디코더 작업 공간', formatLabel: '디코딩 형식', formatHeading: '디코딩 형식', workspaceHeading: '변환하기', inputLabel: '디코딩할 텍스트', outputEmpty: '여기에 디코딩 결과가 표시됩니다.', success: '디코딩 완료', failure: '형식을 확인해 주세요' },
+    encode: { pageTitle: 'decode — 텍스트 인코더', metaDescription: 'URL, Unicode, Base64, HTML, Hex 등 다양한 형식의 텍스트를 브라우저에서 인코딩하세요.', heroFirst: '일반 텍스트를', heroSecond: '인코딩된 형태로.', intro: '텍스트를 입력하고 형식을 고르면 인코딩 결과가 바로 나타납니다.', workspaceLabel: '인코더 작업 공간', formatLabel: '인코딩 형식', formatHeading: '인코딩 형식', workspaceHeading: '변환하기', inputLabel: '인코딩할 텍스트', outputEmpty: '여기에 인코딩 결과가 표시됩니다.', success: '인코딩 완료', failure: '인코딩할 수 없는 입력입니다', error: '이 입력을 인코딩할 수 없습니다.' },
     modeLabel: '변환 방향',
   },
 };
@@ -98,6 +101,8 @@ const copy = {
     emptyResult: 'Empty result.', waiting: 'Waiting for input',
     copyFailed: 'Could not access the clipboard.',
     signatureNote: 'The signature is not verified.',
+    useResult: 'Use as input', plusAsSpace: 'Treat + as a space', converting: 'Converting…',
+    bomNote: 'starts with a BOM (U+FEFF)', bytesShown: 'Not UTF-8 text. Showing the bytes as hex.',
     footerName: 'A simple text utility', footerPrivacy: 'Your text stays in your browser.',
     count: (value) => `${value} ${value === 1 ? 'character' : 'characters'}`,
     errors: {
@@ -123,6 +128,8 @@ const copy = {
     emptyResult: '빈 결과입니다.', waiting: '입력을 기다리는 중',
     copyFailed: '클립보드 접근에 실패했습니다.',
     signatureNote: '서명은 검증하지 않습니다.',
+    useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', converting: '변환 중…',
+    bomNote: '맨 앞에 BOM(U+FEFF) 있음', bytesShown: 'UTF-8 텍스트가 아니어서 바이트를 Hex로 표시합니다.',
     footerName: '간단한 텍스트 도구', footerPrivacy: '텍스트는 브라우저 안에서 처리됩니다.',
     count: (value) => `${value} 문자`,
     errors: {
@@ -153,6 +160,18 @@ let selected = 'url';
 let mode = 'decode';
 let inputValue = '';
 let decoded = '';
+let plusAsSpace = true;
+let pendingUpdate;
+
+// Longer input is converted after a pause in typing so that the page stays responsive.
+const INSTANT_LIMIT = 100_000;
+const UPDATE_DELAY = 200;
+
+function countCharacters(text) {
+  let count = 0;
+  for (const _ of text) count += 1;
+  return count;
+}
 
 function setLanguage(nextLanguage) {
   if (language === nextLanguage) return;
@@ -167,6 +186,7 @@ function setLanguage(nextLanguage) {
 }
 
 function render() {
+  clearTimeout(pendingUpdate);
   const t = copy[language];
   const m = modeCopy[language][mode];
   document.documentElement.lang = language;
@@ -187,31 +207,32 @@ function render() {
 
       <main>
         <div class="intro">
-          <div class="eyebrow"><span class="eyebrow-line"></span> TEXT UTILITY / 001</div>
-          <h1>${m.heroFirst}<br><em>${m.heroSecond}</em></h1>
+          <h1>${m.heroFirst} <em>${m.heroSecond}</em></h1>
           <p>${m.intro}</p>
         </div>
 
         <section class="workspace" aria-label="${m.workspaceLabel}">
-          <div class="mode-switch" role="group" aria-label="${modeCopy[language].modeLabel}">
-            <button type="button" data-mode="decode" aria-pressed="${mode === 'decode'}">Decode</button>
-            <button type="button" data-mode="encode" aria-pressed="${mode === 'encode'}">Encode</button>
+          <div class="workspace-heading">
+            <div><span class="section-kicker">01 / FORMAT</span><h2>${m.formatHeading}</h2></div>
+            <div class="mode-switch" role="group" aria-label="${modeCopy[language].modeLabel}">
+              <button type="button" data-mode="decode" aria-pressed="${mode === 'decode'}">Decode</button>
+              <button type="button" data-mode="encode" aria-pressed="${mode === 'encode'}">Encode</button>
+            </div>
           </div>
-          <div class="workspace-heading"><div><span class="section-kicker">01 / FORMAT</span><h2>${m.formatHeading}</h2></div><span class="format-count">${m.formatCount}</span></div>
           <div class="format-grid" role="group" aria-label="${m.formatLabel}"></div>
 
-          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><span class="keyboard-hint">${t.instant}</span></div>
+          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><label class="option" id="plus-option"><input type="checkbox" id="plus-as-space"> ${t.plusAsSpace}</label><span class="keyboard-hint">${t.instant}</span></div>
           <div class="editor-grid">
             <section class="editor-panel input-panel" aria-labelledby="input-title">
               <div class="panel-top"><div><span class="panel-index">IN / 01</span><h3 id="input-title">${t.input}</h3></div><button class="text-button" id="sample-button" type="button">${t.sample} <span aria-hidden="true">↗</span></button></div>
-              <textarea id="input" spellcheck="false" aria-label="${m.inputLabel}"></textarea>
+              <textarea id="input" spellcheck="false" aria-errormessage="output" aria-label="${m.inputLabel}"></textarea>
               <div class="panel-bottom"><span id="input-count"></span><button class="text-button" id="clear-button" type="button">${t.clear}</button></div>
             </section>
             <div class="arrow" aria-hidden="true">→</div>
             <section class="editor-panel output-panel" aria-labelledby="output-title">
-              <div class="panel-top"><div><span class="panel-index">OUT / 02</span><h3 id="output-title">${t.output}</h3></div><button class="copy-button" id="copy-button" type="button" disabled></button></div>
-              <pre id="output" class="output empty" aria-live="polite"></pre>
-              <div class="panel-bottom"><span id="result-status"></span><span id="output-count"></span></div>
+              <div class="panel-top"><div><span class="panel-index">OUT / 02</span><h3 id="output-title">${t.output}</h3></div><div class="result-actions"><button class="text-button" id="use-result-button" type="button" disabled>${t.useResult} <span aria-hidden="true">↩</span></button><button class="copy-button" id="copy-button" type="button" disabled></button></div></div>
+              <pre id="output" class="output empty"></pre>
+              <div class="panel-bottom"><span id="result-status" role="status"></span><span id="output-count"></span></div>
             </section>
           </div>
           <div class="format-help" id="format-help"></div>
@@ -226,12 +247,17 @@ function render() {
   const input = app.querySelector('#input');
   const output = app.querySelector('#output');
   const copyButton = app.querySelector('#copy-button');
+  const useResultButton = app.querySelector('#use-result-button');
+  const plusOption = app.querySelector('#plus-option');
+  const plusCheckbox = app.querySelector('#plus-as-space');
   const status = app.querySelector('#result-status');
   const inputCount = app.querySelector('#input-count');
   const outputCount = app.querySelector('#output-count');
   const help = app.querySelector('#format-help');
 
   function setStatus(dotClass, message) {
+    // Leave an unchanged status alone so that screen readers do not repeat it on every keystroke.
+    if (status.textContent === message && status.firstChild.className === `small-dot ${dotClass}`) return;
     const dot = document.createElement('span');
     dot.className = `small-dot ${dotClass}`;
     status.replaceChildren(dot, document.createTextNode(message));
@@ -247,13 +273,41 @@ function render() {
   function updateFormat() {
     const format = mode === 'encode' ? encodeFormats[selected][language] : formats.find((item) => item.id === selected)[language];
     input.placeholder = format.placeholder;
+    plusOption.hidden = mode !== 'decode' || selected !== 'url';
     help.textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
   }
 
-  function updateResult() {
+  function convert() {
+    return mode === 'encode' ? encoders[selected](inputValue) : decoders[selected](inputValue, { plusAsSpace });
+  }
+
+  // Keeps the exact text: reading it back from the textarea would turn CRLF into LF.
+  function setInput(value) {
+    inputValue = value;
+    input.value = value;
+    updateResult();
+    input.focus();
+  }
+
+  function scheduleUpdate() {
     inputValue = input.value;
-    inputCount.textContent = t.count([...inputValue].length);
+    if (inputValue.length <= INSTANT_LIMIT) {
+      updateResult();
+      return;
+    }
+    clearTimeout(pendingUpdate);
+    copyButton.disabled = true;
+    useResultButton.disabled = true;
+    setStatus('', t.converting);
+    pendingUpdate = setTimeout(updateResult, UPDATE_DELAY);
+  }
+
+  function updateResult() {
+    clearTimeout(pendingUpdate);
+    let isByteView = false;
+    inputCount.textContent = t.count(countCharacters(inputValue));
     output.classList.remove('error');
+    input.removeAttribute('aria-invalid');
     if (!inputValue) {
       decoded = '';
       output.textContent = m.outputEmpty;
@@ -261,20 +315,30 @@ function render() {
       setStatus('', t.waiting);
     } else {
       try {
-        decoded = (mode === 'encode' ? encoders : decoders)[selected](inputValue);
+        decoded = convert();
         output.textContent = decoded || t.emptyResult;
         output.classList.toggle('empty', !decoded);
-        setStatus('success', m.success);
+        const hasBom = mode === 'decode' && decoded.startsWith('\uFEFF');
+        setStatus('success', hasBom ? `${m.success} · ${t.bomNote}` : m.success);
       } catch (error) {
-        decoded = '';
-        output.textContent = mode === 'encode' ? m.error : (t.errors[error.code] || t.errors.unknown);
         output.classList.remove('empty');
-        output.classList.add('error');
-        setStatus('failure', m.failure);
+        isByteView = Boolean(error.bytes);
+        if (isByteView) {
+          decoded = bytesToHex(error.bytes);
+          output.textContent = decoded;
+          setStatus('warning', t.bytesShown);
+        } else {
+          decoded = '';
+          output.textContent = mode === 'encode' ? m.error : (t.errors[error.code] || t.errors.unknown);
+          output.classList.add('error');
+          input.setAttribute('aria-invalid', 'true');
+          setStatus('failure', m.failure);
+        }
       }
     }
-    outputCount.textContent = t.count([...decoded].length);
+    outputCount.textContent = t.count(countCharacters(decoded));
     copyButton.disabled = !decoded;
+    useResultButton.disabled = !decoded || isByteView;
     setCopyLabel(t.copy, '⧉');
   }
 
@@ -310,17 +374,17 @@ function render() {
     });
   });
   input.value = inputValue;
-  input.addEventListener('input', updateResult);
+  input.addEventListener('input', scheduleUpdate);
+  plusCheckbox.checked = plusAsSpace;
+  plusCheckbox.addEventListener('change', () => {
+    plusAsSpace = plusCheckbox.checked;
+    updateResult();
+  });
   app.querySelector('#sample-button').addEventListener('click', () => {
-    input.value = mode === 'encode' ? encodeFormats[selected][language].sample : formats.find((item) => item.id === selected)[language].sample;
-    updateResult();
-    input.focus();
+    setInput(mode === 'encode' ? encodeFormats[selected][language].sample : formats.find((item) => item.id === selected)[language].sample);
   });
-  app.querySelector('#clear-button').addEventListener('click', () => {
-    input.value = '';
-    updateResult();
-    input.focus();
-  });
+  app.querySelector('#clear-button').addEventListener('click', () => setInput(''));
+  useResultButton.addEventListener('click', () => setInput(decoded));
   copyButton.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(decoded);
