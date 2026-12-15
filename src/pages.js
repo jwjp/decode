@@ -1,0 +1,219 @@
+import { formats, modeCopy } from './content.js';
+
+export const languages = ['en', 'ko'];
+
+// The home page (format: null) and one page per format, in each language.
+export const pages = languages.flatMap((language) => (
+  [null, ...formats.map(({ id }) => id)].map((format) => ({ language, format }))
+));
+
+export function pagePath({ language, format }) {
+  return `${language === 'ko' ? 'ko/' : ''}${format ? `${format}/` : ''}`;
+}
+
+// Reads a path relative to the site root. Unknown paths are treated as the home page.
+export function parsePath(path) {
+  const parts = path.split('/').filter((part) => part && part !== 'index.html');
+  const language = parts[0] === 'ko' ? 'ko' : 'en';
+  const id = parts[language === 'ko' ? 1 : 0];
+  return { language, format: formats.some((format) => format.id === id) ? id : null };
+}
+
+export function pageText({ language, format }) {
+  const { name } = formats.find(({ id }) => id === format)[language];
+  if (format === 'jwt') return { heroFirst: name, heroSecond: language === 'ko' ? '디코더' : 'decoder' };
+  return { heroFirst: name, heroSecond: language === 'ko' ? '디코더 · 인코더' : 'decoder and encoder' };
+}
+
+export function pageTitle(page, mode = 'decode') {
+  if (!page.format) return modeCopy[page.language][mode].pageTitle;
+  const { heroFirst, heroSecond } = pageText(page);
+  return `${heroFirst} ${heroSecond} — decode`;
+}
+
+export function pageDescription(page, mode = 'decode') {
+  return page.format ? pageIntro(page) : modeCopy[page.language][mode].metaDescription;
+}
+
+export function pageIntro(page, mode = 'decode') {
+  return page.format ? guides[page.format][page.language].intro : modeCopy[page.language][mode].intro;
+}
+
+export const guides = {
+  home: {
+    en: {
+      title: 'About this tool',
+      paragraphs: [
+        'Paste text and the tool suggests the formats it looks like. If the text was encoded more than once, choose "Use as input" and decode the result again.',
+        'Everything runs in your browser. Your text is not sent anywhere, and the page is set up to block outside connections.',
+      ],
+    },
+    ko: {
+      title: '이 도구에 대해',
+      paragraphs: [
+        '텍스트를 붙여넣으면 어울리는 형식을 추천합니다. 여러 번 인코딩된 텍스트는 "결과를 입력으로"를 눌러 이어서 디코딩할 수 있습니다.',
+        '모든 변환은 브라우저 안에서 이루어집니다. 텍스트를 외부로 보내지 않으며, 페이지가 외부 연결을 차단하도록 설정되어 있습니다.',
+      ],
+    },
+  },
+  url: {
+    en: {
+      intro: 'Decode percent-encoded URLs and query strings, or encode text for a URL, in your browser.',
+      title: 'What is URL encoding?',
+      paragraphs: [
+        'A URL can contain only a limited set of characters. Other characters are written as their bytes, each as a percent sign and two hex digits. A comma becomes %2C.',
+        'In form data and many query strings, + means a space. In the path of a URL it is a real plus sign, so turn off "Treat + as a space" there.',
+      ],
+      result: 'Hello, world!',
+    },
+    ko: {
+      intro: '퍼센트 인코딩된 URL과 쿼리 문자열을 디코딩하거나, 텍스트를 URL용으로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'URL 인코딩이란?',
+      paragraphs: [
+        'URL에는 정해진 문자만 쓸 수 있습니다. 나머지 문자는 바이트마다 퍼센트 기호와 16진수 두 자리로 적습니다. 한글 한 글자는 UTF-8에서 3바이트라서 %EC%84%B8처럼 길어집니다.',
+        '폼 데이터와 많은 쿼리 문자열에서 +는 공백을 뜻합니다. URL 경로에서는 실제 더하기 기호이므로 "+를 공백으로 변환"을 끄세요. 오래된 사이트의 주소가 깨지면 문자 인코딩을 EUC-KR로 바꿔 보세요.',
+      ],
+      result: 'Hello, 세계!',
+    },
+  },
+  unicode: {
+    en: {
+      intro: 'Turn \\u escapes into readable characters, or escape text as Unicode, in your browser.',
+      title: 'What are Unicode escapes?',
+      paragraphs: [
+        'Programming languages and data files can write a character as its code number, such as \\u0048 for H. This keeps a file in plain ASCII.',
+        'The forms \\uXXXX, \\u{X}, and \\xXX are supported. Emoji may appear as a pair of \\u escapes, called a surrogate pair, and are combined into one character.',
+      ],
+      result: 'Hello 👋',
+    },
+    ko: {
+      intro: '\\u로 시작하는 유니코드 이스케이프를 읽을 수 있는 문자로 바꾸거나, 텍스트를 이스케이프하세요. 브라우저 안에서 처리됩니다.',
+      title: '유니코드 이스케이프란?',
+      paragraphs: [
+        '프로그래밍 언어와 데이터 파일에서는 문자를 코드 번호로 적을 수 있습니다. 예를 들어 "안"은 \\uC548입니다. 로그나 설정 파일의 한글이 이런 모양으로 보일 때 사용하세요.',
+        '\\uXXXX, \\u{X}, \\xXX 형식을 지원합니다. 이모지가 두 개의 \\u로 나뉜 서로게이트 쌍도 한 문자로 합칩니다.',
+      ],
+      result: '안녕하세요 👋',
+    },
+  },
+  base64: {
+    en: {
+      intro: 'Decode Base64 to text or images, or encode text as Base64, in your browser.',
+      title: 'What is Base64?',
+      paragraphs: [
+        'Base64 writes any data with 64 safe characters, so it can travel through email, JSON, or a URL. It is not encryption: anyone can decode it.',
+        'Base64URL, which uses - and _, and data URLs are accepted too. If the data is an image, you can preview it and save it as a file.',
+      ],
+      result: 'Hello, world!',
+    },
+    ko: {
+      intro: 'Base64를 텍스트나 이미지로 디코딩하거나, 텍스트를 Base64로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'Base64란?',
+      paragraphs: [
+        'Base64는 모든 데이터를 안전한 문자 64개로 적는 방식입니다. 이메일, JSON, URL에 데이터를 담을 때 씁니다. 암호화가 아니므로 누구나 디코딩할 수 있습니다.',
+        '-와 _를 쓰는 Base64URL과 data URL도 지원합니다. 데이터가 이미지면 미리 보고 파일로 저장할 수 있습니다.',
+      ],
+      result: '안녕하세요',
+    },
+  },
+  html: {
+    en: {
+      intro: 'Turn HTML entities into characters, or escape text for HTML, in your browser.',
+      title: 'What are HTML entities?',
+      paragraphs: [
+        'Characters such as < and & have a special meaning in HTML. To show them as text, they are written as entities such as &lt; and &amp;.',
+        'Named entities such as &copy; and numeric ones such as &#169; are both decoded. The result is shown as text and is never run as HTML.',
+      ],
+      result: '<h1>Hello & world</h1>',
+    },
+    ko: {
+      intro: 'HTML 엔티티를 문자로 바꾸거나, 텍스트를 HTML용으로 이스케이프하세요. 브라우저 안에서 처리됩니다.',
+      title: 'HTML 엔티티란?',
+      paragraphs: [
+        '<와 & 같은 문자는 HTML에서 특별한 뜻이 있습니다. 화면에 글자로 보여주려면 &lt;와 &amp; 같은 엔티티로 적어야 합니다.',
+        '&copy; 같은 이름 형식과 &#169; 같은 숫자 형식을 모두 디코딩합니다. 결과는 텍스트로만 표시하고 HTML로 실행하지 않습니다.',
+      ],
+      result: '<h1>Hello & 안녕</h1>',
+    },
+  },
+  hex: {
+    en: {
+      intro: 'Convert hexadecimal bytes to text, or text to hex, in your browser.',
+      title: 'What is hex text?',
+      paragraphs: [
+        'Hexadecimal writes each byte as two digits from 0 to F. It is common in logs, network captures, and debuggers.',
+        'Spaces, commas, colons, 0x, and \\x between bytes are ignored. If the bytes are not UTF-8, choose another text encoding or save them as a file.',
+      ],
+      result: 'Hello',
+    },
+    ko: {
+      intro: '16진수 바이트를 텍스트로, 텍스트를 16진수로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: 'Hex 텍스트란?',
+      paragraphs: [
+        '16진수는 바이트 하나를 0부터 F까지의 두 자리로 적습니다. 로그, 네트워크 캡처, 디버거에서 자주 볼 수 있습니다.',
+        '바이트 사이의 공백, 쉼표, 콜론, 0x, \\x는 무시합니다. UTF-8이 아니면 EUC-KR 같은 다른 문자 인코딩을 고르거나 파일로 저장할 수 있습니다.',
+      ],
+      result: '한글',
+    },
+  },
+  binary: {
+    en: {
+      intro: 'Convert binary code to text, or text to binary, in your browser.',
+      title: 'How does binary become text?',
+      paragraphs: [
+        'Computers store text as bytes, and each byte is 8 bits. In ASCII and UTF-8, 01001000 is the letter H.',
+        'Enter the bits in groups of 8. Spaces between the groups are optional.',
+      ],
+      result: 'Hello',
+    },
+    ko: {
+      intro: '이진수를 텍스트로, 텍스트를 이진수로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: '이진수는 어떻게 글자가 되나요?',
+      paragraphs: [
+        '컴퓨터는 텍스트를 바이트로 저장하고, 1바이트는 8비트입니다. ASCII와 UTF-8에서 01001000은 H입니다. 한글 한 글자는 UTF-8에서 24비트입니다.',
+        '비트를 8개씩 입력하세요. 묶음 사이의 공백은 없어도 됩니다.',
+      ],
+      result: 'Hello',
+    },
+  },
+  json: {
+    en: {
+      intro: 'Unescape a JSON string into plain text, or escape text as a JSON string, in your browser.',
+      title: 'What is an escaped JSON string?',
+      paragraphs: [
+        'JSON text sits between double quotes, so quotes, backslashes, and line breaks inside it are written as \\", \\\\, and \\n.',
+        'Include the surrounding quotes in the input. This is useful for JSON stored inside another JSON value, which is common in logs and API responses.',
+      ],
+      result: 'Hello\nworld',
+    },
+    ko: {
+      intro: 'JSON 문자열의 이스케이프를 풀거나, 텍스트를 JSON 문자열로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: 'JSON 문자열 이스케이프란?',
+      paragraphs: [
+        'JSON의 텍스트는 큰따옴표 안에 들어갑니다. 그래서 그 안의 따옴표, 역슬래시, 줄바꿈은 \\", \\\\, \\n으로 적습니다.',
+        '양쪽 따옴표까지 함께 입력하세요. 로그나 API 응답에서 JSON 안에 다시 들어 있는 JSON을 읽을 때 유용합니다.',
+      ],
+      result: 'Hello\n안녕',
+    },
+  },
+  jwt: {
+    en: {
+      intro: 'Read the header, payload, and expiry time of a JWT in your browser, without sending the token anywhere.',
+      title: 'What is inside a JWT?',
+      paragraphs: [
+        'A JSON Web Token has three parts separated by dots: a header, a payload, and a signature. The first two are Base64URL-encoded JSON, so anyone who has the token can read them.',
+        'This tool shows the issue and expiry times in your time zone and warns about unsigned tokens. It does not verify the signature, so do not treat a decoded token as trusted.',
+      ],
+      result: '{\n  "alg": "none",\n  "typ": "JWT"\n}\n\n{\n  "sub": "1234567890",\n  "name": "Jane Doe"\n}',
+    },
+    ko: {
+      intro: 'JWT의 헤더, 페이로드, 만료 시간을 브라우저 안에서 확인하세요. 토큰을 외부로 보내지 않습니다.',
+      title: 'JWT에는 무엇이 들어 있나요?',
+      paragraphs: [
+        'JSON Web Token은 점으로 구분된 헤더, 페이로드, 서명으로 이루어집니다. 앞의 두 부분은 Base64URL로 인코딩한 JSON이라서 토큰을 가진 사람은 누구나 읽을 수 있습니다.',
+        '발급 시간과 만료 시간을 현지 시간으로 보여주고, 서명이 없는 토큰이면 알려줍니다. 서명은 검증하지 않으므로 디코딩한 내용을 그대로 신뢰하지 마세요.',
+      ],
+      result: '{\n  "alg": "none",\n  "typ": "JWT"\n}\n\n{\n  "sub": "1234567890",\n  "name": "Jane Doe"\n}',
+    },
+  },
+};

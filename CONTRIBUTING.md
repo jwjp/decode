@@ -13,6 +13,6 @@ npm run test:e2e
 
 The browser tests in `e2e/` build the site and run against the result. To use an installed browser instead of downloading one, set `PLAYWRIGHT_CHANNEL` to `msedge` or `chrome`.
 
-Add new decoders as pure functions in `src/decoders.js`, then add their names, descriptions, and examples for both languages in `src/main.js`. Add a rule to `src/detect.js` so the format can be suggested. Include tests for valid and invalid input. Decoder functions should throw errors with stable codes; map each code to English and Korean messages in the UI.
+Add new decoders as pure functions in `src/decoders.js`, then add their names, descriptions, and examples for both languages in `src/content.js`, and add its page text to `guides` in `src/pages.js`. Each format gets a static page in each language at build time. Add a rule to `src/detect.js` so the format can be suggested. Include tests for valid and invalid input. Decoder functions should throw errors with stable codes; map each code to English and Korean messages in the UI.
 
 All decoding happens in the browser. Please discuss any change that would send input text to an external service in an Issue first.
