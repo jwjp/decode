@@ -168,21 +168,28 @@ function decodeTokenJson(part) {
   const source = decodeBase64(part).replace(/^\uFEFF/, '');
   const value = JSON.parse(source);
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error();
-  return formatJson(source);
+  return { value, text: formatJson(source) };
 }
 
-export function decodeJwt(input) {
+// Reads the header and payload of a 3-part JWT, or only the first part of a 2-part token.
+export function parseToken(input) {
   const parts = input.trim().replace(/^(?:Authorization:\s*)?Bearer\s+/i, '').split('.');
   if (![2, 3].includes(parts.length) || !parts[0] || !parts[1]) {
     throw decodeError('invalidTokenParts');
   }
 
   try {
-    const first = decodeTokenJson(parts[0]);
-    return parts.length === 2 ? first : `${first}\n\n${decodeTokenJson(parts[1])}`;
+    return {
+      sections: (parts.length === 2 ? parts.slice(0, 1) : parts.slice(0, 2)).map(decodeTokenJson),
+      signature: parts.at(-1),
+    };
   } catch {
     throw decodeError('invalidTokenJson');
   }
+}
+
+export function decodeJwt(input) {
+  return parseToken(input).sections.map(({ text }) => text).join('\n\n');
 }
 
 export function decodeHtml(input) {

@@ -75,6 +75,9 @@ textarea::placeholder,.output.empty{color:#8596a5}
 .copy-button:disabled{opacity:.45;cursor:not-allowed}
 .copy-button span{margin-left:5px}
 .arrow{color:#b8ec57;text-align:center;font-size:21px}
+.token-details{display:grid;gap:9px;margin:18px 0 0;padding:14px 18px;border:1px solid #344254;border-radius:12px;background:#1b2532;list-style:none;color:#c9d3dd;font-size:13px;line-height:1.5}
+.token-details li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.token-details strong{color:#edf2f5}
 .format-help{display:flex;align-items:center;gap:9px;border-top:1px solid #2c3947;margin-top:20px;padding-top:16px;color:#8596a5;font-size:12px;line-height:1.5}
 .format-help:before{content:'✳';color:#b8ec57;font-size:14px}
 footer{display:flex;justify-content:space-between;gap:20px;padding:32px 0 42px;color:#8192a2;font-size:11px}
