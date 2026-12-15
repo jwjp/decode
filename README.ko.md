@@ -42,10 +42,11 @@ npm run dev
 
 ```bash
 npm test
+npm run test:e2e
 npm run build
 ```
 
-`dist/` 폴더에 정적 사이트가 생성됩니다. `main`에 푸시하면 GitHub Pages에 배포됩니다.
+`test:e2e`에는 브라우저가 필요합니다. [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요. `dist/` 폴더에 정적 사이트가 생성됩니다. `main`에 푸시하면 GitHub Pages에 배포됩니다.
 
 ## 기여
 
