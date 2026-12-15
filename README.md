@@ -21,6 +21,8 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 
 When you paste text, the tool suggests the formats it looks like (for input up to 100,000 characters). You choose which one to use.
 
+For a JWT, the issue, start, and expiry times are shown in your time zone, along with a warning if the token is expired or unsigned.
+
 If the result is not UTF-8 text, its bytes are shown as hex. For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time.
 
 Use the **Decode / Encode** switch to choose a direction. JWT is available only in Decode because encoding a usable JWT requires signing.

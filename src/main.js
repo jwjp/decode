@@ -5,6 +5,7 @@ import './style.css';
 import { decoders } from './decoders.js';
 import { detectFormats } from './detect.js';
 import { bytesToHex, encoders } from './encoders.js';
+import { inspectJwt } from './jwt.js';
 
 const formats = [
   {
@@ -102,6 +103,10 @@ const copy = {
     emptyResult: 'Empty result.', waiting: 'Waiting for input',
     copyFailed: 'Could not access the clipboard.',
     signatureNote: 'The signature is not verified.',
+    tokenDetails: 'Token details',
+    claims: { iat: 'Issued', nbf: 'Valid from', exp: 'Expires' },
+    claimStates: { expired: 'Expired', valid: 'Not expired', notYetValid: 'Not valid yet', milliseconds: 'Looks like milliseconds. JWT times must be in seconds.', invalid: 'Not a number, so it cannot be read as a time.' },
+    unsigned: 'Unsigned token (alg: none). Anyone can change its contents.', emptySignature: 'The signature is empty.',
     suggestion: 'Looks like', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', converting: 'Converting…',
     bomNote: 'starts with a BOM (U+FEFF)', bytesShown: 'Not UTF-8 text. Showing the bytes as hex.',
     footerName: 'A simple text utility', footerPrivacy: 'Your text stays in your browser.',
@@ -129,6 +134,10 @@ const copy = {
     emptyResult: '빈 결과입니다.', waiting: '입력을 기다리는 중',
     copyFailed: '클립보드 접근에 실패했습니다.',
     signatureNote: '서명은 검증하지 않습니다.',
+    tokenDetails: '토큰 정보',
+    claims: { iat: '발급', nbf: '사용 시작', exp: '만료' },
+    claimStates: { expired: '만료됨', valid: '만료 전', notYetValid: '아직 사용할 수 없음', milliseconds: '밀리초로 보입니다. JWT 시간은 초 단위여야 합니다.', invalid: '숫자가 아니어서 시간으로 읽을 수 없습니다.' },
+    unsigned: '서명이 없는 토큰입니다(alg: none). 누구나 내용을 바꿀 수 있습니다.', emptySignature: '서명이 비어 있습니다.',
     suggestion: '추천 형식', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', converting: '변환 중…',
     bomNote: '맨 앞에 BOM(U+FEFF) 있음', bytesShown: 'UTF-8 텍스트가 아니어서 바이트를 Hex로 표시합니다.',
     footerName: '간단한 텍스트 도구', footerPrivacy: '텍스트는 브라우저 안에서 처리됩니다.',
@@ -237,6 +246,7 @@ function render() {
               <div class="panel-bottom"><span id="result-status" role="status"></span><span id="output-count"></span></div>
             </section>
           </div>
+          <ul class="token-details" id="token-details" aria-label="${t.tokenDetails}" hidden></ul>
           <div class="format-help" id="format-help"></div>
         </section>
       </main>
@@ -257,6 +267,7 @@ function render() {
   const status = app.querySelector('#result-status');
   const inputCount = app.querySelector('#input-count');
   const outputCount = app.querySelector('#output-count');
+  const tokenDetails = app.querySelector('#token-details');
   const help = app.querySelector('#format-help');
 
   function setStatus(dotClass, message) {
@@ -306,6 +317,36 @@ function render() {
         input.focus();
       });
       return button;
+    }));
+  }
+
+  function describeDetail(detail) {
+    if (detail.type !== 'time') return { text: t[detail.type], level: 'warning' };
+    const parts = [];
+    if (detail.time !== undefined) {
+      parts.push(new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'long' }).format(detail.time));
+    }
+    if (detail.state !== 'info') parts.push(t.claimStates[detail.state]);
+    const level = { info: '', valid: 'success', expired: 'failure' }[detail.state] ?? 'warning';
+    return { label: `${t.claims[detail.claim]} (${detail.claim})`, text: parts.join(' · '), level };
+  }
+
+  function updateTokenDetails() {
+    const details = mode === 'decode' && selected === 'jwt' && decoded ? inspectJwt(inputValue) : [];
+    tokenDetails.hidden = !details.length;
+    tokenDetails.replaceChildren(...details.map((detail) => {
+      const { label, text, level } = describeDetail(detail);
+      const item = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.className = `small-dot ${level}`;
+      item.append(dot);
+      if (label) {
+        const name = document.createElement('strong');
+        name.textContent = label;
+        item.append(name, ' ');
+      }
+      item.append(text);
+      return item;
     }));
   }
 
@@ -373,6 +414,7 @@ function render() {
     useResultButton.disabled = !decoded || isByteView;
     setCopyLabel(t.copy, '⧉');
     updateSuggestions();
+    updateTokenDetails();
   }
 
   for (const format of formats) {
