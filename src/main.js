@@ -3,6 +3,7 @@ import '@fontsource-variable/noto-sans-kr/index.css';
 import '@fontsource/dm-mono/latin-400.css';
 import './style.css';
 import { decoders } from './decoders.js';
+import { detectFormats } from './detect.js';
 import { bytesToHex, encoders } from './encoders.js';
 
 const formats = [
@@ -101,7 +102,7 @@ const copy = {
     emptyResult: 'Empty result.', waiting: 'Waiting for input',
     copyFailed: 'Could not access the clipboard.',
     signatureNote: 'The signature is not verified.',
-    useResult: 'Use as input', plusAsSpace: 'Treat + as a space', converting: 'Converting…',
+    suggestion: 'Looks like', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', converting: 'Converting…',
     bomNote: 'starts with a BOM (U+FEFF)', bytesShown: 'Not UTF-8 text. Showing the bytes as hex.',
     footerName: 'A simple text utility', footerPrivacy: 'Your text stays in your browser.',
     count: (value) => `${value} ${value === 1 ? 'character' : 'characters'}`,
@@ -128,7 +129,7 @@ const copy = {
     emptyResult: '빈 결과입니다.', waiting: '입력을 기다리는 중',
     copyFailed: '클립보드 접근에 실패했습니다.',
     signatureNote: '서명은 검증하지 않습니다.',
-    useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', converting: '변환 중…',
+    suggestion: '추천 형식', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', converting: '변환 중…',
     bomNote: '맨 앞에 BOM(U+FEFF) 있음', bytesShown: 'UTF-8 텍스트가 아니어서 바이트를 Hex로 표시합니다.',
     footerName: '간단한 텍스트 도구', footerPrivacy: '텍스트는 브라우저 안에서 처리됩니다.',
     count: (value) => `${value} 문자`,
@@ -166,6 +167,7 @@ let pendingUpdate;
 // Longer input is converted after a pause in typing so that the page stays responsive.
 const INSTANT_LIMIT = 100_000;
 const UPDATE_DELAY = 200;
+const MAX_SUGGESTIONS = 3;
 
 function countCharacters(text) {
   let count = 0;
@@ -221,7 +223,7 @@ function render() {
           </div>
           <div class="format-grid" role="group" aria-label="${m.formatLabel}"></div>
 
-          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><label class="option" id="plus-option"><input type="checkbox" id="plus-as-space"> ${t.plusAsSpace}</label><span class="keyboard-hint">${t.instant}</span></div>
+          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><label class="option" id="plus-option"><input type="checkbox" id="plus-as-space"> ${t.plusAsSpace}</label><div class="suggestions" id="suggestions" role="status"></div><span class="keyboard-hint">${t.instant}</span></div>
           <div class="editor-grid">
             <section class="editor-panel input-panel" aria-labelledby="input-title">
               <div class="panel-top"><div><span class="panel-index">IN / 01</span><h3 id="input-title">${t.input}</h3></div><button class="text-button" id="sample-button" type="button">${t.sample} <span aria-hidden="true">↗</span></button></div>
@@ -248,6 +250,8 @@ function render() {
   const output = app.querySelector('#output');
   const copyButton = app.querySelector('#copy-button');
   const useResultButton = app.querySelector('#use-result-button');
+  const suggestions = app.querySelector('#suggestions');
+  const hint = app.querySelector('.keyboard-hint');
   const plusOption = app.querySelector('#plus-option');
   const plusCheckbox = app.querySelector('#plus-as-space');
   const status = app.querySelector('#result-status');
@@ -275,6 +279,34 @@ function render() {
     input.placeholder = format.placeholder;
     plusOption.hidden = mode !== 'decode' || selected !== 'url';
     help.textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
+  }
+
+  function selectFormat(id) {
+    selected = id;
+    grid.querySelectorAll('.format-card').forEach((card) => card.setAttribute('aria-pressed', String(card.dataset.format === id)));
+    updateFormat();
+    updateResult();
+  }
+
+  // Several formats can fit the same text, so suggest them instead of switching automatically.
+  function updateSuggestions() {
+    const detected = mode === 'decode' && inputValue.length <= INSTANT_LIMIT ? detectFormats(inputValue) : [];
+    const ids = detected[0] === selected ? [] : detected.filter((id) => id !== selected).slice(0, MAX_SUGGESTIONS);
+    hint.hidden = ids.length > 0;
+    // Unchanged suggestions stay in place so that screen readers do not repeat them.
+    if (suggestions.dataset.ids === ids.join()) return;
+    suggestions.dataset.ids = ids.join();
+    suggestions.replaceChildren(...(ids.length ? [document.createTextNode(t.suggestion)] : []), ...ids.map((id) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'suggestion';
+      button.textContent = formats.find((item) => item.id === id)[language].name;
+      button.addEventListener('click', () => {
+        selectFormat(id);
+        input.focus();
+      });
+      return button;
+    }));
   }
 
   function convert() {
@@ -340,6 +372,7 @@ function render() {
     copyButton.disabled = !decoded;
     useResultButton.disabled = !decoded || isByteView;
     setCopyLabel(t.copy, '⧉');
+    updateSuggestions();
   }
 
   for (const format of formats) {
@@ -352,12 +385,7 @@ function render() {
     button.innerHTML = '<span class="format-code"></span><span class="format-name"></span><span class="format-arrow" aria-hidden="true">↗</span>';
     button.querySelector('.format-code').textContent = format.code;
     button.querySelector('.format-name').textContent = format[language].name;
-    button.addEventListener('click', () => {
-      selected = format.id;
-      grid.querySelectorAll('.format-card').forEach((card) => card.setAttribute('aria-pressed', String(card === button)));
-      updateFormat();
-      updateResult();
-    });
+    button.addEventListener('click', () => selectFormat(format.id));
     grid.append(button);
   }
 

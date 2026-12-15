@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detectFormats } from './detect.js';
+import { encoders } from './encoders.js';
+
+test('detection ranks the right format first', () => {
+  const cases = {
+    jwt: ['eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.', 'Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.x'],
+    json: ['"Hello\\nworld"', '"\\uD55C"'],
+    binary: ['01001000 01101001', '0100100001101001'],
+    unicode: ['\\uD55C\\uAE00', 'caf\\xe9', '\\u{1F44B}'],
+    html: ['&lt;b&gt;', 'a &#39;b&#x27;'],
+    url: ['%ED%95%9C+%EA%B8%80', 'https://a.com/?q=%20b', '%C7%D1%B1%DB', '100% of %41'],
+    hex: ['48 65 6C 6C 6F', '48656C6C6F', '0x48,0x69,0x21', '\\xED\\x95\\x9C'],
+    base64: ['SGVsbG8sIHdvcmxkIQ==', '7ZWc6riA', 'SGk=', 'data:image/png;base64,iVBORw0KGgo=', 'iVBORw0KGgoAAAANSUhEUg=='],
+  };
+  for (const [format, inputs] of Object.entries(cases)) {
+    for (const input of inputs) assert.equal(detectFormats(input)[0], format, input);
+  }
+});
+
+test('detection recognizes the output of every encoder', () => {
+  for (const [format, encode] of Object.entries(encoders)) {
+    assert.equal(detectFormats(encode('<b>한글 & text</b>\n'))[0], format, format);
+  }
+});
+
+test('detection suggests nothing for ordinary text', () => {
+  const inputs = [
+    '', '  ', 'Hello, world!', '안녕하세요', '100% sure', 'a+b=c', 'R&D; more', 'password', 'JavaScript',
+    '2026-12-15', '12345678', '010-1234-5678', 'https://jiwon.io/decode/', 'C:\\temp\\file.txt', '{"a":1}',
+    '550e8400-e29b-41d4-a716-446655440000', '1a1c69a', 'three plain words',
+  ];
+  for (const input of inputs) assert.deepEqual(detectFormats(input), [], input);
+});

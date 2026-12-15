@@ -19,6 +19,8 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 | JSON string | `"Hello\nworld"` | Quotes and escapes text as a JSON string |
 | JWT / token | `header.payload.signature`, `payload.signature` | Decode only. Shows the header and payload of a 3-part JWT, or the first JSON object of a 2-part token. Does not verify signatures. |
 
+When you paste text, the tool suggests the formats it looks like (for input up to 100,000 characters). You choose which one to use.
+
 If the result is not UTF-8 text, its bytes are shown as hex. For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time.
 
 Use the **Decode / Encode** switch to choose a direction. JWT is available only in Decode because encoding a usable JWT requires signing.

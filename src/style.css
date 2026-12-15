@@ -28,8 +28,11 @@ h1 em{font-style:normal;color:#b8ec57}
 .mode-switch button:hover{color:#e9eef4}
 .mode-switch button[aria-pressed=true]{background:#b8ec57;color:#17211b}
 .workspace-heading,.editor-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
-.workspace-heading>div:first-child,.editor-heading>div{display:flex;align-items:baseline;gap:14px}
+.workspace-heading>div:first-child,.editor-heading>div:first-child{display:flex;align-items:baseline;gap:14px}
 .option{display:inline-flex;align-items:center;gap:7px;margin-left:auto;color:#c9d3dd;font-size:13px;cursor:pointer}
+.suggestions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#c9d3dd;font-size:13px}
+.suggestion{border:1px solid #6d8c4f;border-radius:6px;background:#283a30;color:#b8ec57;padding:4px 10px;font-size:12px;font-weight:700}
+.suggestion:hover{background:#344e37}
 .option input{width:15px;height:15px;margin:0;accent-color:#b8ec57}
 .section-kicker{color:#b8ec57}
 h2{font-size:17px;line-height:1.2;margin:0;letter-spacing:-.04em}
@@ -43,7 +46,7 @@ h2{font-size:17px;line-height:1.2;margin:0;letter-spacing:-.04em}
 .format-name{font-size:14px;font-weight:700;letter-spacing:-.04em;color:#edf2f5}
 .format-arrow{margin-left:auto;color:#66798d;font-size:15px}
 .format-card[aria-pressed=true] .format-arrow{color:#b8ec57}
-.editor-heading{margin-top:22px}
+.editor-heading{margin-top:18px;min-height:30px}
 .editor-grid{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:center;margin-top:14px}
 .editor-panel{min-width:0;height:clamp(260px,calc(100vh - 470px),520px);border:1px solid #344254;border-radius:12px;display:flex;flex-direction:column;background:#1b2532;overflow:hidden}
 .output-panel{background:#17222c;border-color:#354b40}
