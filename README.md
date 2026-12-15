@@ -42,10 +42,11 @@ Open the local URL printed by Vite.
 
 ```bash
 npm test
+npm run test:e2e
 npm run build
 ```
 
-The static site is generated in `dist/` and is deployed to GitHub Pages on pushes to `main`.
+`test:e2e` needs a browser; see [CONTRIBUTING.md](CONTRIBUTING.md). The static site is generated in `dist/` and is deployed to GitHub Pages on pushes to `main`.
 
 ## Contributing
 

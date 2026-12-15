@@ -1,0 +1,121 @@
+import { expect, test } from '@playwright/test';
+
+const input = (page) => page.locator('#input');
+const output = (page) => page.locator('#output');
+const status = (page) => page.locator('#result-status');
+const suggestions = (page) => page.locator('#suggestions button');
+const format = (page, id) => page.locator(`[data-format="${id}"]`);
+
+function token(payload, header = { alg: 'HS256' }, signature = 'c2ln') {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${encode(header)}.${encode(payload)}.${signature}`;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('./');
+});
+
+test('loads without errors or outside requests, and the policy blocks sending data out', async ({ page, baseURL }) => {
+  const origins = new Set();
+  const errors = [];
+  page.on('request', (request) => origins.add(new URL(request.url()).origin));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.reload({ waitUntil: 'networkidle' });
+  expect([...origins]).toEqual([new URL(baseURL).origin]);
+  expect(errors).toEqual([]);
+  const result = await page.evaluate(() => fetch('https://example.com/').then(() => 'sent', () => 'blocked'));
+  expect(result).toBe('blocked');
+});
+
+test('input and output fit in a small laptop window', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(input(page)).toBeInViewport({ ratio: 1 });
+  await expect(output(page)).toBeInViewport({ ratio: 1 });
+});
+
+for (const width of [320, 390, 800]) {
+  test(`no horizontal scrolling at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const language of ['ko', 'en']) {
+      await page.locator(`[data-language="${language}"]`).click();
+      await input(page).fill('\\x48\\x65\\x6C');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  });
+}
+
+test('decodes nested encodings with suggestions and "Use as input"', async ({ page }) => {
+  await input(page).fill('SGVsbG8lMkM=');
+  await suggestions(page).filter({ hasText: 'Base64' }).click();
+  await expect(output(page)).toHaveText('Hello%2C');
+  await page.locator('#use-result-button').click();
+  await expect(input(page)).toHaveValue('Hello%2C');
+  await suggestions(page).filter({ hasText: 'URL' }).click();
+  await expect(output(page)).toHaveText('Hello,');
+  await expect(suggestions(page)).toHaveCount(0);
+});
+
+test('"Use as input" keeps CRLF line endings', async ({ page }) => {
+  await format(page, 'hex').click();
+  await input(page).fill('41 0D 0A 42');
+  await page.locator('#use-result-button').click();
+  await page.locator('[data-mode="encode"]').click();
+  await expect(output(page)).toHaveText('41 0D 0A 42');
+});
+
+test('the plus option changes URL decoding and survives a language change', async ({ page }) => {
+  await input(page).fill('a+b%2Bc');
+  await expect(output(page)).toHaveText('a b+c');
+  await page.locator('#plus-as-space').uncheck();
+  await expect(output(page)).toHaveText('a+b+c');
+  await page.locator('[data-language="ko"]').click();
+  await expect(output(page)).toHaveText('a+b+c');
+  await format(page, 'hex').click();
+  await expect(page.locator('#plus-option')).toBeHidden();
+});
+
+test('HTML entities are decoded as text and never run', async ({ page }) => {
+  await format(page, 'html').click();
+  await input(page).fill('&lt;b&gt; &copy; </textarea><img src=x onerror="window.ran = true">');
+  await expect(output(page)).toHaveText('<b> © </textarea><img src=x onerror="window.ran = true">');
+  expect(await page.evaluate(() => window.ran)).toBeUndefined();
+});
+
+test('invalid input shows an error and disables the result buttons', async ({ page }) => {
+  await input(page).fill('%ZZ');
+  await expect(output(page)).toHaveClass(/error/);
+  await expect(input(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#copy-button')).toBeDisabled();
+  await expect(page.locator('#use-result-button')).toBeDisabled();
+  await page.locator('#clear-button').click();
+  await expect(input(page)).not.toHaveAttribute('aria-invalid');
+});
+
+test('long input is converted after a pause', async ({ page }) => {
+  await format(page, 'hex').click();
+  await input(page).fill('41 '.repeat(100_000));
+  await expect(page.locator('#output-count')).toHaveText('100000 characters');
+  await expect(status(page)).toHaveText('Decoded');
+});
+
+test('JWT details show expiry and unsigned tokens', async ({ page }) => {
+  const details = page.locator('#token-details li');
+  const now = Math.floor(Date.now() / 1000);
+  await format(page, 'jwt').click();
+  await input(page).fill(token({ iat: now - 60, exp: now + 3600 }));
+  await expect(details).toHaveCount(2);
+  await expect(details.last()).toContainText('Not expired');
+  await input(page).fill(token({ exp: now - 60 }, { alg: 'none' }, ''));
+  await expect(details.first()).toContainText('Expired');
+  await expect(details.last()).toContainText('alg: none');
+  await format(page, 'url').click();
+  await expect(page.locator('#token-details')).toBeHidden();
+});
+
+test('the language choice is remembered', async ({ page }) => {
+  await page.locator('[data-language="ko"]').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+  await expect(page.locator('#output-title')).toHaveText('결과');
+});

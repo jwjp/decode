@@ -7,8 +7,11 @@ To contribute code, fork the repository, work on a separate branch, and open a p
 ```bash
 npm install
 npm test
-npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
+
+The browser tests in `e2e/` build the site and run against the result. To use an installed browser instead of downloading one, set `PLAYWRIGHT_CHANNEL` to `msedge` or `chrome`.
 
 Add new decoders as pure functions in `src/decoders.js`, then add their names, descriptions, and examples for both languages in `src/main.js`. Add a rule to `src/detect.js` so the format can be suggested. Include tests for valid and invalid input. Decoder functions should throw errors with stable codes; map each code to English and Korean messages in the UI.
 
