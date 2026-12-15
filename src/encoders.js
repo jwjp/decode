@@ -1,9 +1,24 @@
 const utf8Encoder = new TextEncoder();
 
+const hexBytes = Array.from({ length: 256 }, (_, byte) => byte.toString(16).toUpperCase().padStart(2, '0'));
+const binaryBytes = Array.from({ length: 256 }, (_, byte) => byte.toString(2).padStart(8, '0'));
+
 function toBase64(bytes) {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
+}
+
+function joinBytes(bytes, table) {
+  let result = '';
+  for (let index = 0; index < bytes.length; index += 1) {
+    result += index ? ` ${table[bytes[index]]}` : table[bytes[index]];
+  }
+  return result;
+}
+
+export function bytesToHex(bytes) {
+  return joinBytes(bytes, hexBytes);
 }
 
 export function encodeUrl(input) {
@@ -33,13 +48,11 @@ export function encodeHtml(input) {
 }
 
 export function encodeHex(input) {
-  return [...utf8Encoder.encode(input)]
-    .map((byte) => byte.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+  return bytesToHex(utf8Encoder.encode(input));
 }
 
 export function encodeBinary(input) {
-  return [...utf8Encoder.encode(input)]
-    .map((byte) => byte.toString(2).padStart(8, '0')).join(' ');
+  return joinBytes(utf8Encoder.encode(input), binaryBytes);
 }
 
 export function encodeJsonString(input) {
