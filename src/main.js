@@ -2,16 +2,17 @@ import '@fontsource-variable/dm-sans/index.css';
 import '@fontsource-variable/noto-sans-kr/index.css';
 import '@fontsource/dm-mono/latin-400.css';
 import './style.css';
-import { decoders } from './decoders.js';
+import { charsets, decoders } from './decoders.js';
 import { detectFormats } from './detect.js';
 import { bytesToHex, encoders } from './encoders.js';
+import { detectFileType } from './filetype.js';
 import { inspectJwt } from './jwt.js';
 
 const formats = [
   {
     id: 'url', code: '%',
-    en: { name: 'URL', description: 'Decode percent escapes as UTF-8 text.', sample: 'Hello%2C+world%21', placeholder: 'Hello%2C+world%21' },
-    ko: { name: 'URL', description: '퍼센트 인코딩을 UTF-8 텍스트로 변환합니다.', sample: 'Hello%2C+%EC%84%B8%EA%B3%84%21', placeholder: 'Hello%2C+world%21' },
+    en: { name: 'URL', description: 'Decode percent escapes as text.', sample: 'Hello%2C+world%21', placeholder: 'Hello%2C+world%21' },
+    ko: { name: 'URL', description: '퍼센트 인코딩을 텍스트로 변환합니다.', sample: 'Hello%2C+%EC%84%B8%EA%B3%84%21', placeholder: 'Hello%2C+world%21' },
   },
   {
     id: 'unicode', code: '\\u',
@@ -20,8 +21,8 @@ const formats = [
   },
   {
     id: 'base64', code: '64',
-    en: { name: 'Base64', description: 'Decode Base64, Base64URL, or a Base64 data URL as UTF-8 text.', sample: 'SGVsbG8sIHdvcmxkIQ==', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
-    ko: { name: 'Base64', description: 'Base64, Base64URL, Base64 data URL을 UTF-8 텍스트로 변환합니다.', sample: '7JWI64WV7ZWY7IS47JqU', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
+    en: { name: 'Base64', description: 'Decode Base64, Base64URL, or a Base64 data URL as text or a file.', sample: 'SGVsbG8sIHdvcmxkIQ==', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
+    ko: { name: 'Base64', description: 'Base64, Base64URL, Base64 data URL을 텍스트나 파일로 변환합니다.', sample: '7JWI64WV7ZWY7IS47JqU', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
   },
   {
     id: 'html', code: '&;',
@@ -30,13 +31,13 @@ const formats = [
   },
   {
     id: 'hex', code: '0x',
-    en: { name: 'Hex', description: 'Convert hexadecimal bytes into UTF-8 text.', sample: '48 65 6C 6C 6F', placeholder: '48 65 6C 6C 6F' },
-    ko: { name: 'Hex', description: '16진수 바이트를 UTF-8 텍스트로 변환합니다.', sample: 'ED 95 9C EA B8 80', placeholder: '48 65 6C 6C 6F' },
+    en: { name: 'Hex', description: 'Convert hexadecimal bytes into text.', sample: '48 65 6C 6C 6F', placeholder: '48 65 6C 6C 6F' },
+    ko: { name: 'Hex', description: '16진수 바이트를 텍스트로 변환합니다.', sample: 'ED 95 9C EA B8 80', placeholder: '48 65 6C 6C 6F' },
   },
   {
     id: 'binary', code: '01',
-    en: { name: 'Binary', description: 'Convert 8-bit binary bytes into UTF-8 text.', sample: '01001000 01100101 01101100 01101100 01101111', placeholder: '01001000 01101001' },
-    ko: { name: 'Binary', description: '8비트 이진수 바이트를 UTF-8 텍스트로 변환합니다.', sample: '01001000 01100101 01101100 01101100 01101111', placeholder: '01001000 01101001' },
+    en: { name: 'Binary', description: 'Convert 8-bit binary bytes into text.', sample: '01001000 01100101 01101100 01101100 01101111', placeholder: '01001000 01101001' },
+    ko: { name: 'Binary', description: '8비트 이진수 바이트를 텍스트로 변환합니다.', sample: '01001000 01100101 01101100 01101100 01101111', placeholder: '01001000 01101001' },
   },
   {
     id: 'json', code: '{}',
@@ -108,11 +109,14 @@ const copy = {
     claimStates: { expired: 'Expired', valid: 'Not expired', notYetValid: 'Not valid yet', milliseconds: 'Looks like milliseconds. JWT times must be in seconds.', invalid: 'Not a number, so it cannot be read as a time.' },
     unsigned: 'Unsigned token (alg: none). Anyone can change its contents.', emptySignature: 'The signature is empty.',
     suggestion: 'Looks like', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', converting: 'Converting…',
-    bomNote: 'starts with a BOM (U+FEFF)', bytesShown: 'Not UTF-8 text. Showing the bytes as hex.',
+    bomNote: 'starts with a BOM (U+FEFF)', charset: 'Text encoding', save: 'Save',
+    bytesShown: (charset) => `Not ${charset} text. Showing the bytes as hex.`,
+    bytesTruncated: (shown, total) => `… first ${shown} of ${total} bytes shown. Copy and Save include everything.`,
+    byteCount: (value) => `${value} ${value === 1 ? 'byte' : 'bytes'}`,
+    fileFound: (name) => `${name} file. Showing the bytes as hex.`, previewAlt: 'Decoded image',
     footerName: 'A simple text utility', footerPrivacy: 'Your text stays in your browser.',
     count: (value) => `${value} ${value === 1 ? 'character' : 'characters'}`,
     errors: {
-      invalidUtf8: 'This is not valid UTF-8 text.',
       invalidBase64: 'Enter valid Base64 or Base64URL text.',
       invalidUrl: 'Invalid URL encoding. Check the hex digits after each % sign.',
       invalidUnicodeEscape: 'Check the Unicode escape format. Example: \\u0041 or \\u{1F600}',
@@ -139,11 +143,14 @@ const copy = {
     claimStates: { expired: '만료됨', valid: '만료 전', notYetValid: '아직 사용할 수 없음', milliseconds: '밀리초로 보입니다. JWT 시간은 초 단위여야 합니다.', invalid: '숫자가 아니어서 시간으로 읽을 수 없습니다.' },
     unsigned: '서명이 없는 토큰입니다(alg: none). 누구나 내용을 바꿀 수 있습니다.', emptySignature: '서명이 비어 있습니다.',
     suggestion: '추천 형식', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', converting: '변환 중…',
-    bomNote: '맨 앞에 BOM(U+FEFF) 있음', bytesShown: 'UTF-8 텍스트가 아니어서 바이트를 Hex로 표시합니다.',
+    bomNote: '맨 앞에 BOM(U+FEFF) 있음', charset: '문자 인코딩', save: '저장',
+    bytesShown: (charset) => `${charset} 텍스트가 아니어서 바이트를 Hex로 표시합니다.`,
+    bytesTruncated: (shown, total) => `… 전체 ${total}바이트 중 처음 ${shown}바이트만 표시합니다. 복사와 저장에는 전체가 포함됩니다.`,
+    byteCount: (value) => `${value}바이트`,
+    fileFound: (name) => `${name} 파일입니다. 바이트를 Hex로 표시합니다.`, previewAlt: '디코딩한 이미지',
     footerName: '간단한 텍스트 도구', footerPrivacy: '텍스트는 브라우저 안에서 처리됩니다.',
     count: (value) => `${value} 문자`,
     errors: {
-      invalidUtf8: '유효한 UTF-8 텍스트가 아닙니다.',
       invalidBase64: '올바른 Base64 형식이 아닙니다.',
       invalidUrl: '잘못된 URL 인코딩입니다. % 뒤의 16진수 값을 확인하세요.',
       invalidUnicodeEscape: 'Unicode 이스케이프 형식을 확인하세요. 예: \\uD55C 또는 \\u{1F600}',
@@ -170,13 +177,20 @@ let selected = 'url';
 let mode = 'decode';
 let inputValue = '';
 let decoded = '';
+// The bytes of a decoded result that is not text.
+let binary = null;
 let plusAsSpace = true;
+let charset = 'utf-8';
+let previewUrl;
 let pendingUpdate;
 
 // Longer input is converted after a pause in typing so that the page stays responsive.
 const INSTANT_LIMIT = 100_000;
 const UPDATE_DELAY = 200;
 const MAX_SUGGESTIONS = 3;
+// Laying out the hex of a large file would freeze the page.
+const MAX_BYTES_SHOWN = 10_000;
+const BYTE_FORMATS = new Set(['url', 'base64', 'hex', 'binary']);
 
 function countCharacters(text) {
   let count = 0;
@@ -232,7 +246,7 @@ function render() {
           </div>
           <div class="format-grid" role="group" aria-label="${m.formatLabel}"></div>
 
-          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><label class="option" id="plus-option"><input type="checkbox" id="plus-as-space"> ${t.plusAsSpace}</label><div class="suggestions" id="suggestions" role="status"></div><span class="keyboard-hint">${t.instant}</span></div>
+          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><div class="options"><label class="option" id="charset-option">${t.charset} <select id="charset"></select></label><label class="option" id="plus-option"><input type="checkbox" id="plus-as-space"> ${t.plusAsSpace}</label></div><div class="suggestions" id="suggestions" role="status"></div><span class="keyboard-hint">${t.instant}</span></div>
           <div class="editor-grid">
             <section class="editor-panel input-panel" aria-labelledby="input-title">
               <div class="panel-top"><div><span class="panel-index">IN / 01</span><h3 id="input-title">${t.input}</h3></div><button class="text-button" id="sample-button" type="button">${t.sample} <span aria-hidden="true">↗</span></button></div>
@@ -241,11 +255,12 @@ function render() {
             </section>
             <div class="arrow" aria-hidden="true">→</div>
             <section class="editor-panel output-panel" aria-labelledby="output-title">
-              <div class="panel-top"><div><span class="panel-index">OUT / 02</span><h3 id="output-title">${t.output}</h3></div><div class="result-actions"><button class="text-button" id="use-result-button" type="button" disabled>${t.useResult} <span aria-hidden="true">↩</span></button><button class="copy-button" id="copy-button" type="button" disabled></button></div></div>
+              <div class="panel-top"><div><span class="panel-index">OUT / 02</span><h3 id="output-title">${t.output}</h3></div><div class="result-actions"><button class="text-button" id="use-result-button" type="button" disabled>${t.useResult} <span aria-hidden="true">↩</span></button><button class="text-button" id="save-button" type="button" disabled>${t.save} <span aria-hidden="true">↓</span></button><button class="copy-button" id="copy-button" type="button" disabled></button></div></div>
               <pre id="output" class="output empty"></pre>
               <div class="panel-bottom"><span id="result-status" role="status"></span><span id="output-count"></span></div>
             </section>
           </div>
+          <figure class="preview" id="preview" hidden></figure>
           <ul class="token-details" id="token-details" aria-label="${t.tokenDetails}" hidden></ul>
           <div class="format-help" id="format-help"></div>
         </section>
@@ -262,6 +277,10 @@ function render() {
   const useResultButton = app.querySelector('#use-result-button');
   const suggestions = app.querySelector('#suggestions');
   const hint = app.querySelector('.keyboard-hint');
+  const saveButton = app.querySelector('#save-button');
+  const preview = app.querySelector('#preview');
+  const charsetOption = app.querySelector('#charset-option');
+  const charsetSelect = app.querySelector('#charset');
   const plusOption = app.querySelector('#plus-option');
   const plusCheckbox = app.querySelector('#plus-as-space');
   const status = app.querySelector('#result-status');
@@ -288,6 +307,7 @@ function render() {
   function updateFormat() {
     const format = mode === 'encode' ? encodeFormats[selected][language] : formats.find((item) => item.id === selected)[language];
     input.placeholder = format.placeholder;
+    charsetOption.hidden = mode !== 'decode' || !BYTE_FORMATS.has(selected);
     plusOption.hidden = mode !== 'decode' || selected !== 'url';
     help.textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
   }
@@ -351,7 +371,7 @@ function render() {
   }
 
   function convert() {
-    return mode === 'encode' ? encoders[selected](inputValue) : decoders[selected](inputValue, { plusAsSpace });
+    return mode === 'encode' ? encoders[selected](inputValue) : decoders[selected](inputValue, { plusAsSpace, charset });
   }
 
   // Keeps the exact text: reading it back from the textarea would turn CRLF into LF.
@@ -371,13 +391,38 @@ function render() {
     clearTimeout(pendingUpdate);
     copyButton.disabled = true;
     useResultButton.disabled = true;
+    saveButton.disabled = true;
     setStatus('', t.converting);
     pendingUpdate = setTimeout(updateResult, UPDATE_DELAY);
   }
 
+  function showBytes(bytes) {
+    const type = detectFileType(bytes);
+    binary = { bytes, type };
+    decoded = bytesToHex(bytes);
+    output.textContent = bytes.length > MAX_BYTES_SHOWN
+      ? `${bytesToHex(bytes.subarray(0, MAX_BYTES_SHOWN))}\n\n${t.bytesTruncated(MAX_BYTES_SHOWN, bytes.length)}`
+      : decoded;
+    setStatus('warning', type ? t.fileFound(type.name) : t.bytesShown(charset.toUpperCase()));
+  }
+
+  function updatePreview() {
+    URL.revokeObjectURL(previewUrl);
+    preview.hidden = true;
+    preview.replaceChildren();
+    if (!binary?.type?.mime.startsWith('image/')) return;
+    previewUrl = URL.createObjectURL(new Blob([binary.bytes], { type: binary.type.mime }));
+    const image = document.createElement('img');
+    image.alt = t.previewAlt;
+    // Damaged images stay hidden.
+    image.addEventListener('load', () => { preview.hidden = false; });
+    image.src = previewUrl;
+    preview.append(image);
+  }
+
   function updateResult() {
     clearTimeout(pendingUpdate);
-    let isByteView = false;
+    binary = null;
     inputCount.textContent = t.count(countCharacters(inputValue));
     output.classList.remove('error');
     input.removeAttribute('aria-invalid');
@@ -395,11 +440,8 @@ function render() {
         setStatus('success', hasBom ? `${m.success} · ${t.bomNote}` : m.success);
       } catch (error) {
         output.classList.remove('empty');
-        isByteView = Boolean(error.bytes);
-        if (isByteView) {
-          decoded = bytesToHex(error.bytes);
-          output.textContent = decoded;
-          setStatus('warning', t.bytesShown);
+        if (error.bytes) {
+          showBytes(error.bytes);
         } else {
           decoded = '';
           output.textContent = mode === 'encode' ? m.error : (t.errors[error.code] || t.errors.unknown);
@@ -409,12 +451,14 @@ function render() {
         }
       }
     }
-    outputCount.textContent = t.count(countCharacters(decoded));
+    outputCount.textContent = binary ? t.byteCount(binary.bytes.length) : t.count(countCharacters(decoded));
     copyButton.disabled = !decoded;
-    useResultButton.disabled = !decoded || isByteView;
+    useResultButton.disabled = !decoded || Boolean(binary);
+    saveButton.disabled = !decoded;
     setCopyLabel(t.copy, '⧉');
     updateSuggestions();
     updateTokenDetails();
+    updatePreview();
   }
 
   for (const format of formats) {
@@ -445,6 +489,11 @@ function render() {
   });
   input.value = inputValue;
   input.addEventListener('input', scheduleUpdate);
+  charsetSelect.append(...charsets.map((name) => new Option(name.toUpperCase(), name, false, name === charset)));
+  charsetSelect.addEventListener('change', () => {
+    charset = charsetSelect.value;
+    updateResult();
+  });
   plusCheckbox.checked = plusAsSpace;
   plusCheckbox.addEventListener('change', () => {
     plusAsSpace = plusCheckbox.checked;
@@ -454,6 +503,17 @@ function render() {
     setInput(mode === 'encode' ? encodeFormats[selected][language].sample : formats.find((item) => item.id === selected)[language].sample);
   });
   app.querySelector('#clear-button').addEventListener('click', () => setInput(''));
+  saveButton.addEventListener('click', () => {
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(binary
+      ? new Blob([binary.bytes], { type: binary.type?.mime ?? 'application/octet-stream' })
+      : new Blob([decoded], { type: 'text/plain' }));
+    link.href = url;
+    link.download = `${mode}d.${binary ? binary.type?.extension ?? 'bin' : 'txt'}`;
+    link.click();
+    // The browser needs the URL until the download has started.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  });
   useResultButton.addEventListener('click', () => setInput(decoded));
   copyButton.addEventListener('click', async () => {
     try {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeUrl, decodeUnicode, decodeBase64, decodeHex, decodeBinary, decodeJsonString, decodeJwt } from './decoders.js';
+import { charsets, decodeUrl, decodeUnicode, decodeBase64, decodeHex, decodeBinary, decodeJsonString, decodeJwt } from './decoders.js';
 
 test('URL decoding: UTF-8, plus signs, and invalid percent escapes', () => {
   assert.equal(decodeUrl('%ED%95%9C+%EA%B8%80'), '한 글');
@@ -16,13 +16,26 @@ test('URL decoding: literal percent signs and optional plus handling', () => {
 
 test('bytes that are not UTF-8 are attached to the error', () => {
   const hasBytes = (...bytes) => (error) => {
-    assert.equal(error.code, 'invalidUtf8');
+    assert.equal(error.code, 'invalidText');
     assert.deepEqual([...error.bytes], bytes);
     return true;
   };
   assert.throws(() => decodeUrl('a%C7%D1'), hasBytes(0x61, 0xc7, 0xd1));
   assert.throws(() => decodeBase64('iVBORw=='), hasBytes(0x89, 0x50, 0x4e, 0x47));
   assert.throws(() => decodeHex('c7 D1'), hasBytes(0xc7, 0xd1));
+});
+
+test('bytes can be read in another text encoding', () => {
+  const charset = 'euc-kr';
+  assert.equal(decodeUrl('%C7%D1+%B1%DB', { charset }), '한 글');
+  assert.equal(decodeUrl('한%C7%D1', { charset }), '한한');
+  assert.equal(decodeUrl('%8CA', { charset }), new TextDecoder(charset).decode(Uint8Array.of(0x8c, 0x41)));
+  assert.equal(decodeBase64('x9Gx2w==', { charset }), '한글');
+  assert.equal(decodeHex('C7 D1', { charset }), '한');
+  assert.equal(decodeBinary('11000111 11010001', { charset }), '한');
+  assert.equal(decodeHex('83 65', { charset: 'shift_jis' }), 'テ');
+  assert.throws(() => decodeHex('FF FF', { charset }), { code: 'invalidText' });
+  for (const name of charsets) assert.equal(new TextDecoder(name).encoding, name);
 });
 
 test('a leading BOM is kept', () => {
@@ -58,7 +71,7 @@ test('Base64 and Base64URL decoding: UTF-8 and invalid input', () => {
   assert.equal(decodeBase64('7ZWc6riA'), '한글');
   assert.equal(decodeBase64('8J-agA'), '🚀');
   assert.throws(() => decodeBase64('%%%'), { code: 'invalidBase64' });
-  assert.throws(() => decodeBase64('//8='), { code: 'invalidUtf8' });
+  assert.throws(() => decodeBase64('//8='), { code: 'invalidText' });
 });
 
 test('Hex and binary decoding: UTF-8 bytes', () => {
