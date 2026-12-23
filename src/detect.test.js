@@ -6,9 +6,9 @@ import { encoders } from './encoders.js';
 test('detection ranks the right format first', () => {
   const cases = {
     jwt: ['eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.', 'Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.x'],
-    json: ['"Hello\\nworld"', '"\\uD55C"'],
+    json: ['"Hello\\nworld"', '"\\uD55C"', '{\\"a\\":\\"\\uD55C\\"}'],
     binary: ['01001000 01101001', '0100100001101001'],
-    unicode: ['\\uD55C\\uAE00', 'caf\\xe9', '\\u{1F44B}'],
+    unicode: ['\\uD55C\\uAE00', 'caf\\xe9', '\\u{1F44B}', 'U+AC00', '%uD55C%20'],
     html: ['&lt;b&gt;', 'a &#39;b&#x27;'],
     url: ['%ED%95%9C+%EA%B8%80', 'https://a.com/?q=%20b', '%C7%D1%B1%DB', '100% of %41'],
     hex: ['48 65 6C 6C 6F', '48656C6C6F', '0x48,0x69,0x21', '\\xED\\x95\\x9C'],

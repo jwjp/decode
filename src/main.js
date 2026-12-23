@@ -30,6 +30,8 @@ let decoded = '';
 // The bytes of a decoded result that is not text.
 let binary = null;
 let plusAsSpace = true;
+let spaceAsPlus = true;
+let urlSafe = false;
 let charset = 'utf-8';
 let previewUrl;
 let pendingUpdate;
@@ -90,6 +92,10 @@ function render() {
   const charsetOption = app.querySelector('#charset-option');
   const charsetSelect = app.querySelector('#charset');
   const plusOption = app.querySelector('#plus-option');
+  const spaceOption = app.querySelector('#space-option');
+  const spaceCheckbox = app.querySelector('#space-as-plus');
+  const urlSafeOption = app.querySelector('#url-safe-option');
+  const urlSafeCheckbox = app.querySelector('#url-safe');
   const plusCheckbox = app.querySelector('#plus-as-space');
   const status = app.querySelector('#result-status');
   const inputCount = app.querySelector('#input-count');
@@ -117,6 +123,8 @@ function render() {
     input.placeholder = format.placeholder;
     charsetOption.hidden = mode !== 'decode' || !BYTE_FORMATS.has(selected);
     plusOption.hidden = mode !== 'decode' || selected !== 'url';
+    spaceOption.hidden = mode !== 'encode' || selected !== 'url';
+    urlSafeOption.hidden = mode !== 'encode' || selected !== 'base64';
     help.textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
   }
 
@@ -185,7 +193,7 @@ function render() {
   }
 
   function convert() {
-    return mode === 'encode' ? encoders[selected](inputValue) : decoders[selected](inputValue, { plusAsSpace, charset });
+    return mode === 'encode' ? encoders[selected](inputValue, { spaceAsPlus, urlSafe }) : decoders[selected](inputValue, { plusAsSpace, charset });
   }
 
   // Keeps the exact text: reading it back from the textarea would turn CRLF into LF.
@@ -311,6 +319,16 @@ function render() {
   plusCheckbox.checked = plusAsSpace;
   plusCheckbox.addEventListener('change', () => {
     plusAsSpace = plusCheckbox.checked;
+    updateResult();
+  });
+  spaceCheckbox.checked = spaceAsPlus;
+  spaceCheckbox.addEventListener('change', () => {
+    spaceAsPlus = spaceCheckbox.checked;
+    updateResult();
+  });
+  urlSafeCheckbox.checked = urlSafe;
+  urlSafeCheckbox.addEventListener('change', () => {
+    urlSafe = urlSafeCheckbox.checked;
     updateResult();
   });
   app.querySelector('#sample-button').addEventListener('click', () => {

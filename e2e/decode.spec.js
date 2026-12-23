@@ -79,6 +79,23 @@ test('the plus option changes URL decoding and survives a language change', asyn
   await expect(page.locator('#plus-option')).toBeHidden();
 });
 
+test('encoding options change the result and survive a language change', async ({ page }) => {
+  await page.locator('[data-mode="encode"]').click();
+  await input(page).fill('🚀 a');
+  await expect(output(page)).toHaveText('%F0%9F%9A%80+a');
+  await page.locator('#space-as-plus').uncheck();
+  await expect(output(page)).toHaveText('%F0%9F%9A%80%20a');
+  await format(page, 'base64').click();
+  await expect(page.locator('#space-option')).toBeHidden();
+  await input(page).fill('🚀');
+  await page.locator('#url-safe').check();
+  await expect(output(page)).toHaveText('8J-agA');
+  await page.locator('[data-language="ko"]').click();
+  await expect(output(page)).toHaveText('8J-agA');
+  await page.locator('[data-mode="decode"]').click();
+  await expect(page.locator('#url-safe-option')).toBeHidden();
+});
+
 test('HTML entities are decoded as text and never run', async ({ page }) => {
   await format(page, 'html').click();
   await input(page).fill('&lt;b&gt; &copy; </textarea><img src=x onerror="window.ran = true">');

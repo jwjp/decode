@@ -82,7 +82,7 @@ export const guides = {
       title: 'What are Unicode escapes?',
       paragraphs: [
         'Programming languages and data files can write a character as its code number, such as \\u0048 for H. This keeps a file in plain ASCII.',
-        'The forms \\uXXXX, \\u{X}, and \\xXX are supported. Emoji may appear as a pair of \\u escapes, called a surrogate pair, and are combined into one character.',
+        'The forms \\uXXXX, \\u{X}, \\xXX, U+XXXX, and %uXXXX are supported. Emoji may appear as a pair of \\u escapes, called a surrogate pair, and are combined into one character.',
       ],
       result: 'Hello 👋',
     },
@@ -91,7 +91,7 @@ export const guides = {
       title: '유니코드 이스케이프란?',
       paragraphs: [
         '프로그래밍 언어와 데이터 파일에서는 문자를 코드 번호로 적을 수 있습니다. 예를 들어 "안"은 \\uC548입니다. 로그나 설정 파일의 한글이 이런 모양으로 보일 때 사용하세요.',
-        '\\uXXXX, \\u{X}, \\xXX 형식을 지원합니다. 이모지가 두 개의 \\u로 나뉜 서로게이트 쌍도 한 문자로 합칩니다.',
+        '\\uXXXX, \\u{X}, \\xXX, U+XXXX, %uXXXX 형식을 지원합니다. 이모지가 두 개의 \\u로 나뉜 서로게이트 쌍도 한 문자로 합칩니다.',
       ],
       result: '안녕하세요 👋',
     },
@@ -142,7 +142,7 @@ export const guides = {
       title: 'What is hex text?',
       paragraphs: [
         'Hexadecimal writes each byte as two digits from 0 to F. It is common in logs, network captures, and debuggers.',
-        'Spaces, commas, colons, 0x, and \\x between bytes are ignored. If the bytes are not UTF-8, choose another text encoding or save them as a file.',
+        'Spaces, commas, colons, brackets, 0x, and \\x between bytes are ignored. Output from xxd and hexdump -C works too. If the bytes are not UTF-8, choose another text encoding or save them as a file.',
       ],
       result: 'Hello',
     },
@@ -151,7 +151,7 @@ export const guides = {
       title: 'Hex 텍스트란?',
       paragraphs: [
         '16진수는 바이트 하나를 0부터 F까지의 두 자리로 적습니다. 로그, 네트워크 캡처, 디버거에서 자주 볼 수 있습니다.',
-        '바이트 사이의 공백, 쉼표, 콜론, 0x, \\x는 무시합니다. UTF-8이 아니면 EUC-KR 같은 다른 문자 인코딩을 고르거나 파일로 저장할 수 있습니다.',
+        '바이트 사이의 공백, 쉼표, 콜론, 괄호, 0x, \\x는 무시합니다. xxd와 hexdump -C의 출력도 그대로 붙여넣을 수 있습니다. UTF-8이 아니면 EUC-KR 같은 다른 문자 인코딩을 고르거나 파일로 저장할 수 있습니다.',
       ],
       result: '한글',
     },
@@ -182,7 +182,7 @@ export const guides = {
       title: 'What is an escaped JSON string?',
       paragraphs: [
         'JSON text sits between double quotes, so quotes, backslashes, and line breaks inside it are written as \\", \\\\, and \\n.',
-        'Include the surrounding quotes in the input. This is useful for JSON stored inside another JSON value, which is common in logs and API responses.',
+        'The surrounding quotes are optional if the text has escapes. This is useful for JSON stored inside another JSON value, which is common in logs and API responses.',
       ],
       result: 'Hello\nworld',
     },
@@ -191,7 +191,7 @@ export const guides = {
       title: 'JSON 문자열 이스케이프란?',
       paragraphs: [
         'JSON의 텍스트는 큰따옴표 안에 들어갑니다. 그래서 그 안의 따옴표, 역슬래시, 줄바꿈은 \\", \\\\, \\n으로 적습니다.',
-        '양쪽 따옴표까지 함께 입력하세요. 로그나 API 응답에서 JSON 안에 다시 들어 있는 JSON을 읽을 때 유용합니다.',
+        '이스케이프가 있으면 양쪽 따옴표는 없어도 됩니다. 로그나 API 응답에서 JSON 안에 다시 들어 있는 JSON을 읽을 때 유용합니다.',
       ],
       result: 'Hello\n안녕',
     },

@@ -13,6 +13,12 @@ test('encoding matches each supported text format', () => {
   assert.equal(encoders.json('Hello\n한글'), '"Hello\\n한글"');
 });
 
+test('URL and Base64 options', () => {
+  assert.equal(encoders.url('a b+c', { spaceAsPlus: false }), 'a%20b%2Bc');
+  assert.equal(encoders.base64('🚀', { urlSafe: true }), '8J-agA');
+  assert.equal(encoders.base64('🚀'), '8J+agA==');
+});
+
 test('encoded text decodes back to the original, including Unicode and controls', () => {
   const original = '한 글 😀 & < > " \' \\ \\u0041\n';
   for (const format of Object.keys(encoders).filter((format) => format !== 'html')) {

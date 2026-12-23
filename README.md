@@ -10,14 +10,16 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 
 | Format | Decode example | Encode support |
 | --- | --- | --- |
-| URL | `%ED%95%9C+%EA%B8%80` | Percent encoding; spaces become `+`. When decoding, you can choose whether `+` means a space |
+| URL | `%ED%95%9C+%EA%B8%80` | Percent encoding; spaces become `+` or `%20`. When decoding, you can choose whether `+` means a space |
 | Unicode | `\uD55C\uAE00` | Escapes non-ASCII characters, controls, and backslashes |
-| Base64 | `7ZWc6riA` | Encodes UTF-8 text as Base64 |
+| Base64 | `7ZWc6riA` | Encodes UTF-8 text as Base64 or Base64URL |
 | HTML entities | `&lt;div&gt;` | Escapes `&`, `<`, `>`, quotes, and apostrophes |
 | Hex | `48 65 6C 6C 6F` | Encodes UTF-8 bytes as hexadecimal pairs |
 | Binary | `01001000 01101001` | Encodes UTF-8 bytes as 8-bit groups |
 | JSON string | `"Hello\nworld"` | Quotes and escapes text as a JSON string |
 | JWT / token | `header.payload.signature`, `payload.signature` | Decode only. Shows the header and payload of a 3-part JWT, or the first JSON object of a 2-part token. Does not verify signatures. |
+
+The decoders also accept text the way it is often copied: `xxd` and `hexdump -C` output, `{0x48, 0x69}`, `0b01001000`, `U+AC00`, `%uAC00`, Base64 ending in `%3D`, and JSON strings without their outer quotes.
 
 When you paste text, the tool suggests the formats it looks like (for input up to 100,000 characters). You choose which one to use.
 

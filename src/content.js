@@ -43,16 +43,16 @@ export const formats = [
 
 export const encodeFormats = {
   url: {
-    en: { description: 'Encode text for a URL, using + for spaces.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
-    ko: { description: 'URL에 사용할 퍼센트 인코딩으로 바꾸고 공백은 +로 표시합니다.', sample: '안녕, 세계!', placeholder: '안녕, 세계!' },
+    en: { description: 'Encode text for a URL. Use %20 for spaces in a path, or + in form data.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+    ko: { description: 'URL에 사용할 퍼센트 인코딩으로 바꿉니다. 공백은 경로에서는 %20, 폼 데이터에서는 +를 사용하세요.', sample: '안녕, 세계!', placeholder: '안녕, 세계!' },
   },
   unicode: {
     en: { description: 'Escape non-ASCII characters, control characters, and backslashes.', sample: 'Hello 👋', placeholder: 'Hello 👋' },
     ko: { description: '비 ASCII 문자, 제어 문자, 역슬래시를 Unicode 이스케이프로 바꿉니다.', sample: '안녕하세요 👋', placeholder: '안녕하세요 👋' },
   },
   base64: {
-    en: { description: 'Encode UTF-8 text as Base64.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
-    ko: { description: 'UTF-8 텍스트를 Base64로 인코딩합니다.', sample: '안녕하세요', placeholder: '안녕하세요' },
+    en: { description: 'Encode UTF-8 text as Base64 or Base64URL.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+    ko: { description: 'UTF-8 텍스트를 Base64나 Base64URL로 인코딩합니다.', sample: '안녕하세요', placeholder: '안녕하세요' },
   },
   html: {
     en: { description: 'Escape &, <, >, quotation marks, and apostrophes as HTML entities.', sample: '<h1>Hello & world</h1>', placeholder: '<div>Hello & world</div>' },
@@ -100,7 +100,7 @@ export const copy = {
     claims: { iat: 'Issued', nbf: 'Valid from', exp: 'Expires' },
     claimStates: { expired: 'Expired', valid: 'Not expired', notYetValid: 'Not valid yet', milliseconds: 'Looks like milliseconds. JWT times must be in seconds.', invalid: 'Not a number, so it cannot be read as a time.' },
     unsigned: 'Unsigned token (alg: none). Anyone can change its contents.', emptySignature: 'The signature is empty.',
-    suggestion: 'Looks like', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', converting: 'Converting…',
+    suggestion: 'Looks like', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', spaceAsPlus: 'Write spaces as +', urlSafe: 'Base64URL (no padding)', converting: 'Converting…',
     bomNote: 'starts with a BOM (U+FEFF)', charset: 'Text encoding', save: 'Save',
     bytesShown: (charset) => `Not ${charset} text. Showing the bytes as hex.`,
     bytesTruncated: (shown, total) => `… first ${shown} of ${total} bytes shown. Copy and Save include everything.`,
@@ -137,7 +137,7 @@ export const copy = {
     claims: { iat: '발급', nbf: '사용 시작', exp: '만료' },
     claimStates: { expired: '만료됨', valid: '만료 전', notYetValid: '아직 사용할 수 없음', milliseconds: '밀리초로 보입니다. JWT 시간은 초 단위여야 합니다.', invalid: '숫자가 아니어서 시간으로 읽을 수 없습니다.' },
     unsigned: '서명이 없는 토큰입니다(alg: none). 누구나 내용을 바꿀 수 있습니다.', emptySignature: '서명이 비어 있습니다.',
-    suggestion: '추천 형식', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', converting: '변환 중…',
+    suggestion: '추천 형식', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', spaceAsPlus: '공백을 +로 표시', urlSafe: 'Base64URL (= 생략)', converting: '변환 중…',
     bomNote: '맨 앞에 BOM(U+FEFF) 있음', charset: '문자 인코딩', save: '저장',
     bytesShown: (charset) => `${charset} 텍스트가 아니어서 바이트를 Hex로 표시합니다.`,
     bytesTruncated: (shown, total) => `… 전체 ${total}바이트 중 처음 ${shown}바이트만 표시합니다. 복사와 저장에는 전체가 포함됩니다.`,
