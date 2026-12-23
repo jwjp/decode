@@ -79,6 +79,15 @@ test('all steps of nested encodings can be decoded at once and revisited', async
   await expect(page.locator('#all-steps-button')).toBeHidden();
 });
 
+test('long steps do not widen a small page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await input(page).fill(Buffer.from(encodeURIComponent('한글'.repeat(50))).toString('base64'));
+  await page.locator('#all-steps-button').click();
+  const right = (selector) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().right);
+  expect(await right('#steps li:first-child button')).toBeLessThanOrEqual(await right('.editor-grid'));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('"Use as input" keeps CRLF line endings', async ({ page }) => {
   await format(page, 'hex').click();
   await input(page).fill('41 0D 0A 42');
