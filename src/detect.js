@@ -28,13 +28,15 @@ const rules = {
   },
   json(text) {
     if (attempt(decodeJsonString, text) === null) return 0;
+    // Without quotes, a Windows path can look like an escaped string, so require an escaped quote.
+    if (!text.startsWith('"')) return text.includes('\\"') ? 92 : 0;
     return text.includes('\\') ? 95 : 50;
   },
   binary(text) {
     return decodesToText(decodeBinary, text) ? 95 : 0;
   },
   unicode(text) {
-    return /\\(?:u[0-9a-f{]|x[0-9a-f])/i.test(text) && decodesToText(decodeUnicode, text) ? 90 : 0;
+    return /\\(?:u[0-9a-f{]|x[0-9a-f])|%u[0-9a-f]{4}|\bU\+[0-9a-f]{4}/i.test(text) && decodesToText(decodeUnicode, text) ? 90 : 0;
   },
   html(text) {
     return /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(text) ? 85 : 0;

@@ -91,6 +91,34 @@ test('Hex decoding: each separated value is its own byte', () => {
   assert.throws(() => decodeHex(' '), { code: 'invalidHex' });
 });
 
+test('Hex decoding: dumps and code arrays', () => {
+  assert.equal(decodeHex('{0x48, 0x69}'), 'Hi');
+  assert.equal(decodeHex('"\\x48\\x69"'), 'Hi');
+  assert.equal(decodeHex('00000000: 4865 6c6c 6f20 776f 726c 6421 2061 6263  Hello world! abc\n00000010: 6465                                     de\n'), 'Hello world! abcde');
+  assert.equal(decodeHex('00000000  48 65 6c 6c 6f 20 77 6f  72 6c 64                 |Hello world|\n0000000b\n'), 'Hello world');
+  // hexdump writes * for repeated lines, whose bytes are not known here.
+  assert.throws(() => decodeHex('00000000  41 41  |AA|\n*\n00000020\n'), { code: 'invalidHex' });
+});
+
+test('Binary decoding: prefixes, separators, and 7-bit groups', () => {
+  assert.equal(decodeBinary('0b01001000, 0b1101001'), 'Hi');
+  assert.equal(decodeBinary('01001000_01101001'), 'Hi');
+  assert.equal(decodeBinary('0b0100_1000 0b110_1001'), 'Hi');
+  assert.equal(decodeBinary('0100 1000'), 'H');
+  assert.equal(decodeBinary([...'Hello wo'].map((c) => c.charCodeAt(0).toString(2).padStart(7, '0')).join(' ')), 'Hello wo');
+  assert.throws(() => decodeBinary('0b101010101'), { code: 'invalidBinary' });
+});
+
+test('Base64, Unicode, and JSON strings in the forms people paste', () => {
+  assert.equal(decodeBase64('SGVsbG8%3D'), 'Hello');
+  assert.equal(decodeBase64('8J%2BagA%3d%3D'), '🚀');
+  assert.equal(decodeUnicode('U+AC00, U+1F44B'), '가, 👋');
+  assert.equal(decodeUnicode('%uD55C%20%uAE00%21'), '한 글!');
+  assert.equal(decodeUnicode('\\u0041 U+AC00 %uAC00'), 'A U+AC00 %uAC00');
+  assert.equal(decodeJsonString('{\\"a\\":1}'), '{"a":1}');
+  assert.throws(() => decodeJsonString('hello'), { code: 'invalidJsonString' });
+});
+
 test('JSON string and token decoding', () => {
   assert.equal(decodeJsonString('"Hello\\nworld"'), 'Hello\nworld');
   assert.throws(() => decodeJsonString('{"a":1}'), { code: 'invalidJsonString' });

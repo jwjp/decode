@@ -21,8 +21,9 @@ export function bytesToHex(bytes) {
   return joinBytes(bytes, hexBytes);
 }
 
-export function encodeUrl(input) {
-  return encodeURIComponent(input).replace(/%20/g, '+');
+export function encodeUrl(input, { spaceAsPlus = true } = {}) {
+  const encoded = encodeURIComponent(input);
+  return spaceAsPlus ? encoded.replace(/%20/g, '+') : encoded;
 }
 
 export function encodeUnicode(input) {
@@ -37,8 +38,9 @@ export function encodeUnicode(input) {
   }).join('');
 }
 
-export function encodeBase64(input) {
-  return toBase64(utf8Encoder.encode(input));
+export function encodeBase64(input, { urlSafe = false } = {}) {
+  const encoded = toBase64(utf8Encoder.encode(input));
+  return urlSafe ? encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : encoded;
 }
 
 export function encodeHtml(input) {

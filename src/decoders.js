@@ -16,7 +16,9 @@ function decodeText(bytes, charset = 'utf-8') {
 }
 
 function decodeBase64Bytes(input) {
-  const normalized = input.replace(/^\s*data:[^,]*;base64,/i, '').replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  const normalized = input.replace(/^\s*data:[^,]*;base64,/i, '')
+    // Base64 copied from a URL may still have its +, /, =, and line breaks percent-encoded.
+    .replace(/%(?:2B|2F|3D|0A|0D)/gi, decodeURIComponent).replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
   if (!normalized || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized) || normalized.length % 4 === 1) {
     throw decodeError('invalidBase64');
   }
@@ -75,7 +77,18 @@ function parseBytes(digits, width, radix) {
   return bytes;
 }
 
-export function decodeUnicode(input) {
+// Reads U+AC00, and the %uAC00 and %E9 escapes made by the old JavaScript escape() function.
+// Text with backslash escapes is left alone, because there these may be ordinary text.
+function readOtherUnicodeForms(input) {
+  if (/\\[ux]/.test(input)) return input;
+  const source = /%u[0-9a-f]{4}/i.test(input)
+    ? input.replace(/%u([0-9a-f]{4})|%([0-9a-f]{2})/gi, (_, unit, byte) => `\\u${unit ?? `00${byte}`}`)
+    : input;
+  return source.replace(/(?<![A-Za-z0-9])U\+([0-9A-Fa-f]{4,6})(?![0-9A-Za-z])/g, '\\u{$1}');
+}
+
+export function decodeUnicode(source) {
+  const input = readOtherUnicodeForms(source);
   const invalidEscape = /\\(?:u(?![0-9a-fA-F]{4}|\{[0-9a-fA-F]{1,6}\})|x(?![0-9a-fA-F]{2}))/;
   if (invalidEscape.test(input)) {
     throw decodeError('invalidUnicodeEscape');
@@ -114,9 +127,25 @@ export function decodeBase64(input, { charset } = {}) {
   return decodeText(decodeBase64Bytes(input), charset);
 }
 
+// Reads the byte column of xxd, tcpdump, and "hexdump -C" output. Returns null for anything else.
+function readHexDump(input) {
+  const lines = input.split(/\r?\n/).filter((line) => line.trim());
+  let digits = '';
+  for (const [index, line] of lines.entries()) {
+    const match = /^\s*(?:0x)?[0-9a-f]{4,}:\s+((?:[0-9a-f]{2})+(?: (?:[0-9a-f]{2})+)*)(?:\s{2}.*|\s*)$/i.exec(line)
+      ?? /^[0-9a-f]{8,}\s{2}((?:[0-9a-f]{2}\s{1,2}){1,16})\s*\|.*\|\s*$/i.exec(line);
+    if (match) digits += match[1].replace(/\s/g, '');
+    // "hexdump -C" ends with a line that has only the total length.
+    else if (!digits || index !== lines.length - 1 || !/^[0-9a-f]{8,}\s*$/i.test(line)) return null;
+  }
+  return digits || null;
+}
+
 // Returns the hex digits with two for every byte.
 function readHexDigits(input) {
-  const values = input.replace(/0x|\\x/gi, ' ').split(/[\s,;:-]+/).filter(Boolean);
+  const dump = readHexDump(input);
+  if (dump) return dump;
+  const values = input.replace(/0x|\\x/gi, ' ').split(/[\s,;:{}[\]()"'-]+/).filter(Boolean);
   if (!values.length || values.some((value) => /[^0-9a-f]/i.test(value))) throw decodeError('invalidHex');
 
   // One long run of digits may be wrapped at any column, so its line breaks do not separate bytes.
@@ -132,16 +161,23 @@ export function decodeHex(input, { charset } = {}) {
 }
 
 export function decodeBinary(input, { charset } = {}) {
-  const compact = input.replace(/\s/g, '');
-  if (!compact || compact.length % 8 !== 0 || /[^01]/.test(compact)) {
-    throw decodeError('invalidBinary');
+  let values = input.replace(/(?<=[01])_(?=[01])/g, '').replace(/0b/gi, ' ').split(/[\s,;{}[\]()]+/).filter(Boolean);
+  // Numbers written with 0b, and ASCII in groups of 7 bits, leave out the leading zeros of each byte.
+  if (/0b/i.test(input) || (values.length > 1 && values.every(({ length }) => length === 7))) {
+    values = values.map((value) => (value.length < 8 ? value.padStart(8, '0') : value));
+    if (values.some(({ length }) => length % 8)) throw decodeError('invalidBinary');
   }
+  const compact = values.join('');
+  if (!compact || compact.length % 8 !== 0 || /[^01]/.test(compact)) throw decodeError('invalidBinary');
   return decodeText(parseBytes(compact, 8, 2), charset);
 }
 
 export function decodeJsonString(input) {
+  // Accept a string copied without its quotes, such as {\"a\":1}. Without a backslash there is nothing to decode.
+  const text = input.trim();
+  const source = !text.startsWith('"') && text.includes('\\') ? `"${text}"` : text;
   try {
-    const value = JSON.parse(input);
+    const value = JSON.parse(source);
     if (typeof value !== 'string') throw new Error();
     return value;
   } catch {
