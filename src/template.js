@@ -1,41 +1,56 @@
-import { copy, formats, modeCopy } from './content.js';
-import { encodeHtml } from './encoders.js';
-import { guides, pageIntro, pagePath, pageText } from './pages.js';
+import { copy, encodeFormats, formats, modeCopy } from './content.js';
+import { encodeHtml, encoders } from './encoders.js';
+import { guides, pageGuide, pageIntro, pagePath, pageText } from './pages.js';
 
 // These functions build the page in the browser and, at build time, the static HTML files.
 
-export function renderHeading(page, mode) {
-  const { heroFirst, heroSecond } = page.format ? pageText(page) : modeCopy[page.language][mode];
+export function renderHeading(page) {
+  const { heroFirst, heroSecond } = page.format ? pageText(page) : modeCopy[page.language][page.mode];
   return `${encodeHtml(heroFirst)} <em>${encodeHtml(heroSecond)}</em>`;
 }
 
 function renderFormatCards(language, mode, selected) {
-  return formats.filter(({ id }) => mode === 'decode' || id !== 'jwt').map((format) => (
+  return formats.filter(({ id }) => mode === 'decode' || encodeFormats[id]).map((format) => (
     `<button class="format-card" type="button" data-format="${format.id}" aria-pressed="${format.id === selected}">`
     + `<span class="format-code">${encodeHtml(format.code)}</span><span class="format-name">${format[language].name}</span>`
     + '<span class="format-arrow" aria-hidden="true">↗</span></button>'
   )).join('');
 }
 
-export function renderGuide(page, base) {
-  const guide = guides[page.format ?? 'home'][page.language];
-  const t = copy[page.language];
-  const format = formats.find(({ id }) => id === page.format)?.[page.language];
-  const example = format ? `
-          <dl class="guide-example"><dt>${t.exampleInput}</dt><dd><code>${encodeHtml(format.sample)}</code></dd><dt>${t.exampleOutput}</dt><dd><code>${encodeHtml(guide.result)}</code></dd></dl>` : '';
-  const links = formats.filter(({ id }) => id !== page.format).map((item) => (
-    `<li><a href="${base}${pagePath({ language: page.language, format: item.id })}">${item[page.language].name}</a></li>`
-  )).join('');
+function renderExample({ language, format, mode }) {
+  if (!format) return '';
+  const t = copy[language];
+  const sample = mode === 'encode' && encodeFormats[format][language].sample;
+  const rows = mode === 'encode'
+    ? [[t.exampleText, sample], [t.exampleInput, encoders[format](sample)]]
+    : [[t.exampleInput, formats.find(({ id }) => id === format)[language].sample], [t.exampleOutput, guides[format][language].result]];
   return `
-          <h2>${guide.title}</h2>
-          ${guide.paragraphs.map((text) => `<p>${encodeHtml(text)}</p>`).join('')}${example}
-          <nav aria-label="${t.formatPages}"><h3>${t.formatPages}</h3><ul>${links}</ul></nav>`;
+          <dl class="guide-example">${rows.map(([label, text]) => `<dt>${label}</dt><dd><code>${encodeHtml(text)}</code></dd>`).join('')}</dl>`;
 }
 
-export function renderApp({ page, mode, selected, base }) {
+export function renderGuide(page, base) {
+  const { language, format, mode } = page;
+  const guide = pageGuide(page);
+  const t = copy[language];
+  const link = (target, text) => `<li><a href="${base}${pagePath({ language, mode, ...target })}">${text}</a></li>`;
+  const links = formats.filter(({ id }) => id !== format && (mode === 'decode' || encodeFormats[id]))
+    .map((item) => link({ format: item.id }, item[language].name));
+  if (format !== 'jwt') {
+    const otherMode = mode === 'decode' ? 'encode' : 'decode';
+    const name = formats.find(({ id }) => id === format)?.[language].name ?? t.anyText;
+    links.unshift(link({ format, mode: otherMode }, `${name} ${otherMode === 'encode' ? t.encoder : t.decoder}`));
+  }
+  return `
+          <h2>${guide.title}</h2>
+          ${guide.paragraphs.map((text) => `<p>${encodeHtml(text)}</p>`).join('')}${renderExample(page)}
+          <nav aria-label="${t.formatPages}"><h3>${t.formatPages}</h3><ul>${links.join('')}</ul></nav>`;
+}
+
+export function renderApp({ page, selected, base }) {
+  const { mode } = page;
   const t = copy[page.language];
   const m = modeCopy[page.language][mode];
-  const homePath = base + pagePath({ language: page.language, format: null });
+  const homePath = base + pagePath({ language: page.language, format: null, mode: 'decode' });
   return `
     <div class="shell">
       <header class="topbar">
@@ -51,8 +66,8 @@ export function renderApp({ page, mode, selected, base }) {
 
       <main>
         <div class="intro">
-          <h1 id="page-heading">${renderHeading(page, mode)}</h1>
-          <p id="page-intro">${pageIntro(page, mode)}</p>
+          <h1 id="page-heading">${renderHeading(page)}</h1>
+          <p id="page-intro">${pageIntro(page)}</p>
         </div>
 
         <noscript><p class="no-script">${t.noScript}</p></noscript>
@@ -71,7 +86,7 @@ export function renderApp({ page, mode, selected, base }) {
             <section class="editor-panel input-panel" aria-labelledby="input-title">
               <div class="panel-top"><div><span class="panel-index">IN / 01</span><h3 id="input-title">${t.input}</h3></div><button class="text-button" id="sample-button" type="button">${t.sample} <span aria-hidden="true">↗</span></button></div>
               <textarea id="input" spellcheck="false" aria-errormessage="output" aria-label="${m.inputLabel}"></textarea>
-              <div class="panel-bottom"><span id="input-count"></span><button class="text-button" id="clear-button" type="button">${t.clear}</button></div>
+              <div class="panel-bottom"><span id="input-count"></span><input type="file" id="file-input" hidden><button class="text-button" id="file-button" type="button">${t.openFile}</button><button class="text-button" id="clear-button" type="button">${t.clear}</button></div>
             </section>
             <div class="arrow" aria-hidden="true">→</div>
             <section class="editor-panel output-panel" aria-labelledby="output-title">

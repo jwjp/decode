@@ -1,42 +1,51 @@
-import { formats, modeCopy } from './content.js';
+import { encodeFormats, formats, modeCopy } from './content.js';
+import { encodeGuides } from './encode-guides.js';
 
 export const languages = ['en', 'ko'];
 
-// The home page (format: null) and one page per format, in each language.
-export const pages = languages.flatMap((language) => (
-  [null, ...formats.map(({ id }) => id)].map((format) => ({ language, format }))
-));
+// A home page (format: null) and one page per format, for each language and mode. JWT can only be decoded.
+export const pages = languages.flatMap((language) => ['decode', 'encode'].flatMap((mode) => (
+  [null, ...formats.map(({ id }) => id).filter((id) => mode === 'decode' || encodeFormats[id])]
+    .map((format) => ({ language, format, mode }))
+)));
 
-export function pagePath({ language, format }) {
-  return `${language === 'ko' ? 'ko/' : ''}${format ? `${format}/` : ''}`;
+export function pagePath({ language, format, mode }) {
+  return `${language === 'ko' ? 'ko/' : ''}${format ? `${format}/` : ''}${mode === 'encode' ? 'encode/' : ''}`;
 }
 
 // Reads a path relative to the site root. Unknown paths are treated as the home page.
 export function parsePath(path) {
   const parts = path.split('/').filter((part) => part && part !== 'index.html');
   const language = parts[0] === 'ko' ? 'ko' : 'en';
-  const id = parts[language === 'ko' ? 1 : 0];
-  return { language, format: formats.some((format) => format.id === id) ? id : null };
+  if (language === 'ko') parts.shift();
+  const format = formats.some(({ id }) => id === parts[0]) ? parts.shift() : null;
+  const mode = parts[0] === 'encode' && (!format || encodeFormats[format]) ? 'encode' : 'decode';
+  return { language, format, mode };
 }
 
-export function pageText({ language, format }) {
-  const { name } = formats.find(({ id }) => id === format)[language];
-  if (format === 'jwt') return { heroFirst: name, heroSecond: language === 'ko' ? '디코더' : 'decoder' };
-  return { heroFirst: name, heroSecond: language === 'ko' ? '디코더 · 인코더' : 'decoder and encoder' };
+export function pageGuide({ language, format, mode }) {
+  return (mode === 'encode' ? encodeGuides : guides)[format ?? 'home'][language];
 }
 
-export function pageTitle(page, mode = 'decode') {
-  if (!page.format) return modeCopy[page.language][mode].pageTitle;
+export function pageText({ language, format, mode }) {
+  const heroFirst = formats.find(({ id }) => id === format)[language].name;
+  if (mode === 'encode') return { heroFirst, heroSecond: language === 'ko' ? '인코더' : 'encoder' };
+  if (format === 'jwt') return { heroFirst, heroSecond: language === 'ko' ? '디코더' : 'decoder' };
+  return { heroFirst, heroSecond: language === 'ko' ? '디코더 · 인코더' : 'decoder and encoder' };
+}
+
+export function pageTitle(page) {
+  if (!page.format) return modeCopy[page.language][page.mode].pageTitle;
   const { heroFirst, heroSecond } = pageText(page);
   return `${heroFirst} ${heroSecond} — decode`;
 }
 
-export function pageDescription(page, mode = 'decode') {
-  return page.format ? pageIntro(page) : modeCopy[page.language][mode].metaDescription;
+export function pageDescription(page) {
+  return page.format ? pageIntro(page) : modeCopy[page.language][page.mode].metaDescription;
 }
 
-export function pageIntro(page, mode = 'decode') {
-  return page.format ? guides[page.format][page.language].intro : modeCopy[page.language][mode].intro;
+export function pageIntro(page) {
+  return page.format ? pageGuide(page).intro : modeCopy[page.language][page.mode].intro;
 }
 
 export const guides = {
