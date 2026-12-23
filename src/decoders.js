@@ -114,12 +114,21 @@ export function decodeBase64(input, { charset } = {}) {
   return decodeText(decodeBase64Bytes(input), charset);
 }
 
+// Returns the hex digits with two for every byte.
+function readHexDigits(input) {
+  const values = input.replace(/0x|\\x/gi, ' ').split(/[\s,;:-]+/).filter(Boolean);
+  if (!values.length || values.some((value) => /[^0-9a-f]/i.test(value))) throw decodeError('invalidHex');
+
+  // One long run of digits may be wrapped at any column, so its line breaks do not separate bytes.
+  const wrapped = values.some(({ length }) => length > 2) && /^[0-9a-f\r\n]+$/i.test(input.trim());
+  // Otherwise a single digit is a whole byte: "0x4,0x5" is 04 05, not 45.
+  const digits = wrapped ? values.join('') : values.map((value) => (value.length === 1 ? `0${value}` : value)).join('');
+  if (digits.length % 2 || (!wrapped && values.some(({ length }) => length > 1 && length % 2))) throw decodeError('invalidHex');
+  return digits;
+}
+
 export function decodeHex(input, { charset } = {}) {
-  const compact = input.trim().replace(/(?:0x|\\x)/gi, '').replace(/[\s,;:-]/g, '');
-  if (!compact || compact.length % 2 !== 0 || /[^0-9a-f]/i.test(compact)) {
-    throw decodeError('invalidHex');
-  }
-  return decodeText(parseBytes(compact, 2, 16), charset);
+  return decodeText(parseBytes(readHexDigits(input), 2, 16), charset);
 }
 
 export function decodeBinary(input, { charset } = {}) {
@@ -198,8 +207,9 @@ export function decodeJwt(input) {
 
 export function decodeHtml(input) {
   const element = document.createElement('textarea');
-  element.innerHTML = input;
-  return element.value;
+  // The parser and textarea.value both turn CR into LF, so CR is passed as an entity and read with textContent.
+  element.innerHTML = input.replace(/\r/g, '&#13;');
+  return element.textContent;
 }
 
 export const decoders = {

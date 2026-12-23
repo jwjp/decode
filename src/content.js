@@ -89,6 +89,7 @@ export const copy = {
   en: {
     home: 'decode home', browserNote: 'Processed in your browser', language: 'Language',
     instant: 'Instant results as you type',
+    noScript: 'This tool needs JavaScript. Turn it on in your browser to convert text.',
     input: 'Input', output: 'Output',
     sample: 'Use example', clear: 'Clear all', copy: 'Copy', copied: 'Copied',
     emptyResult: 'Empty result.', waiting: 'Waiting for input',
@@ -103,6 +104,7 @@ export const copy = {
     bomNote: 'starts with a BOM (U+FEFF)', charset: 'Text encoding', save: 'Save',
     bytesShown: (charset) => `Not ${charset} text. Showing the bytes as hex.`,
     bytesTruncated: (shown, total) => `… first ${shown} of ${total} bytes shown. Copy and Save include everything.`,
+    textTruncated: '… Only the beginning is shown. Copy and Save include everything.',
     byteCount: (value) => `${value} ${value === 1 ? 'byte' : 'bytes'}`,
     fileFound: (name) => `${name} file. Showing the bytes as hex.`, previewAlt: 'Decoded image',
     footerName: 'A simple text utility', footerPrivacy: 'Your text stays in your browser.',
@@ -124,6 +126,7 @@ export const copy = {
   ko: {
     home: 'decode 홈', browserNote: '브라우저에서 바로 처리', language: '언어',
     instant: '입력 즉시 변환',
+    noScript: '변환하려면 JavaScript가 필요합니다. 브라우저에서 JavaScript를 켜 주세요.',
     input: '입력', output: '결과',
     sample: '예시 넣기', clear: '모두 지우기', copy: '복사하기', copied: '복사됨',
     emptyResult: '빈 결과입니다.', waiting: '입력을 기다리는 중',
@@ -138,6 +141,7 @@ export const copy = {
     bomNote: '맨 앞에 BOM(U+FEFF) 있음', charset: '문자 인코딩', save: '저장',
     bytesShown: (charset) => `${charset} 텍스트가 아니어서 바이트를 Hex로 표시합니다.`,
     bytesTruncated: (shown, total) => `… 전체 ${total}바이트 중 처음 ${shown}바이트만 표시합니다. 복사와 저장에는 전체가 포함됩니다.`,
+    textTruncated: '… 앞부분만 표시합니다. 복사와 저장에는 전체가 포함됩니다.',
     byteCount: (value) => `${value}바이트`,
     fileFound: (name) => `${name} 파일입니다. 바이트를 Hex로 표시합니다.`, previewAlt: '디코딩한 이미지',
     footerName: '간단한 텍스트 도구', footerPrivacy: '텍스트는 브라우저 안에서 처리됩니다.',
