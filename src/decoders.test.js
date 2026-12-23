@@ -81,6 +81,16 @@ test('Hex and binary decoding: UTF-8 bytes', () => {
   assert.throws(() => decodeBinary('101'), { code: 'invalidBinary' });
 });
 
+test('Hex decoding: each separated value is its own byte', () => {
+  assert.equal(decodeHex('0x4,0x5'), '\x04\x05');
+  assert.equal(decodeHex('0x48, 0x69, 0xA'), 'Hi\n');
+  assert.equal(decodeHex('48 69 a'), 'Hi\n');
+  assert.equal(decodeHex('4865 6C6C6F'), 'Hello');
+  assert.equal(decodeHex('48656\r\nC6C6F\r\n'), 'Hello');
+  assert.throws(() => decodeHex('0x486,0x56C'), { code: 'invalidHex' });
+  assert.throws(() => decodeHex(' '), { code: 'invalidHex' });
+});
+
 test('JSON string and token decoding', () => {
   assert.equal(decodeJsonString('"Hello\\nworld"'), 'Hello\nworld');
   assert.throws(() => decodeJsonString('{"a":1}'), { code: 'invalidJsonString' });

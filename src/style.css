@@ -22,6 +22,7 @@ button:focus-visible,textarea:focus-visible,a:focus-visible,input:focus-visible,
 h1{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.22;letter-spacing:-.05em;font-weight:800}
 h1 em{font-style:normal;color:#b8ec57}
 .intro p{margin:8px 0 0;color:#95a3b2;font-size:15px;letter-spacing:-.02em;line-height:1.7}
+.no-script{margin:0 0 18px;padding:12px 16px;border:1px solid #f0c36a;border-radius:10px;color:#f0c36a;font-size:14px}
 .workspace{border:1px solid #303d4d;border-radius:16px;padding:22px 26px;background:#151d29;box-shadow:0 24px 60px #060a1033}
 .mode-switch{display:inline-flex;gap:4px;padding:4px;border:1px solid #364557;border-radius:10px;background:#101821}
 .mode-switch button{min-width:84px;padding:7px 14px;border:0;border-radius:7px;background:transparent;color:#8799a8;font-size:13px;font-weight:700}

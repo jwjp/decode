@@ -55,6 +55,7 @@ export function renderApp({ page, mode, selected, base }) {
           <p id="page-intro">${pageIntro(page, mode)}</p>
         </div>
 
+        <noscript><p class="no-script">${t.noScript}</p></noscript>
         <section class="workspace" aria-label="${m.workspaceLabel}">
           <div class="workspace-heading">
             <div><span class="section-kicker">01 / FORMAT</span><h2>${m.formatHeading}</h2></div>

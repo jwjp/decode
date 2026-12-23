@@ -40,6 +40,7 @@ const UPDATE_DELAY = 200;
 const MAX_SUGGESTIONS = 3;
 // Laying out the hex of a large file would freeze the page.
 const MAX_BYTES_SHOWN = 10_000;
+const MAX_TEXT_SHOWN = 200_000;
 const BYTE_FORMATS = new Set(['url', 'base64', 'hex', 'binary']);
 
 function countCharacters(text) {
@@ -219,6 +220,13 @@ function render() {
     setStatus('warning', type ? t.fileFound(type.name) : t.bytesShown(charset.toUpperCase()));
   }
 
+  function shownText(text) {
+    if (text.length <= MAX_TEXT_SHOWN) return text;
+    // Do not cut a surrogate pair in half.
+    const end = /[\uD800-\uDBFF]/.test(text[MAX_TEXT_SHOWN - 1]) ? MAX_TEXT_SHOWN - 1 : MAX_TEXT_SHOWN;
+    return `${text.slice(0, end)}\n\n${t.textTruncated}`;
+  }
+
   function updatePreview() {
     URL.revokeObjectURL(previewUrl);
     preview.hidden = true;
@@ -247,7 +255,7 @@ function render() {
     } else {
       try {
         decoded = convert();
-        output.textContent = decoded || t.emptyResult;
+        output.textContent = shownText(decoded) || t.emptyResult;
         output.classList.toggle('empty', !decoded);
         const hasBom = mode === 'decode' && decoded.startsWith('\uFEFF');
         setStatus('success', hasBom ? `${m.success} · ${t.bomNote}` : m.success);

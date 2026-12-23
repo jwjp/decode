@@ -86,6 +86,27 @@ test('HTML entities are decoded as text and never run', async ({ page }) => {
   expect(await page.evaluate(() => window.ran)).toBeUndefined();
 });
 
+test('HTML decoding keeps CR characters', async ({ page }) => {
+  await format(page, 'html').click();
+  await input(page).fill('a&#13;&#10;b');
+  expect(await output(page).evaluate((element) => element.textContent)).toBe('a\r\nb');
+  // The input itself can hold CR too.
+  await format(page, 'hex').click();
+  await input(page).fill('41 0D 0A 42');
+  await page.locator('#use-result-button').click();
+  await format(page, 'html').click();
+  expect(await output(page).evaluate((element) => element.textContent)).toBe('A\r\nB');
+});
+
+test('only the start of long text is shown, but all of it is saved', async ({ page }) => {
+  await format(page, 'base64').click();
+  await input(page).fill(Buffer.from('😀'.repeat(150_000)).toString('base64'));
+  await expect(output(page)).toContainText('Only the beginning is shown');
+  await expect(page.locator('#output-count')).toHaveText('150000 characters');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save-button').click()]);
+  expect(await readFile(await download.path(), 'utf8')).toBe('😀'.repeat(150_000));
+});
+
 test('invalid input shows an error and disables the result buttons', async ({ page }) => {
   await input(page).fill('%ZZ');
   await expect(output(page)).toHaveClass(/error/);
@@ -164,6 +185,7 @@ test('format pages work without JavaScript', async ({ browser, baseURL }) => {
   await page.goto('ko/base64/');
   await expect(page).toHaveTitle('Base64 디코더 · 인코더 — decode');
   await expect(page.locator('h1')).toHaveText('Base64 디코더 · 인코더');
+  await expect(page.locator('.no-script')).toBeVisible();
   await page.locator('.guide a', { hasText: 'Hex' }).click();
   await expect(page).toHaveURL(/\/decode\/ko\/hex\/$/);
   await context.close();
