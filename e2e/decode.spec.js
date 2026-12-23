@@ -124,6 +124,48 @@ test('only the start of long text is shown, but all of it is saved', async ({ pa
   expect(await readFile(await download.path(), 'utf8')).toBe('😀'.repeat(150_000));
 });
 
+test('a file is encoded byte for byte and replaced by typing', async ({ page }) => {
+  await page.goto('base64/encode/');
+  const buffer = Buffer.from([0xff, 0x00, 0x0d, 0x0a]);
+  await page.locator('#file-input').setInputFiles({ name: 'data.bin', mimeType: 'application/octet-stream', buffer });
+  await expect(output(page)).toHaveText(buffer.toString('base64'));
+  await expect(page.locator('#input-count')).toHaveText('data.bin · 4 bytes');
+  await page.locator('[data-language="ko"]').click();
+  await format(page, 'hex').click();
+  await expect(output(page)).toHaveText('FF 00 0D 0A');
+  await format(page, 'url').click();
+  await expect(status(page)).toContainText('인코딩할 수 없는');
+  await expect(output(page)).toContainText('UTF-8 텍스트 파일이 아닙니다');
+  await input(page).fill('a');
+  await expect(output(page)).toHaveText('a');
+  await expect(page.locator('#input-count')).toHaveText('1 문자');
+});
+
+test('a dropped text file is decoded, and other files are refused', async ({ page }) => {
+  const drop = async (name, bytes) => {
+    const dataTransfer = await page.evaluateHandle(([fileName, content]) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([Uint8Array.from(content)], fileName));
+      return transfer;
+    }, [name, bytes]);
+    await page.dispatchEvent('footer', 'drop', { dataTransfer });
+  };
+  await drop('a.txt', [...Buffer.from('%ED%95%9C')]);
+  await expect(output(page)).toHaveText('한');
+  await drop('b.bin', [0xff, 0xfe, 0xff]);
+  await expect(status(page)).toContainText('not UTF-8 text');
+  await expect(input(page)).toHaveValue('%ED%95%9C');
+});
+
+test('files over the size limit are refused', async ({ page }) => {
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([new Uint8Array(20_000_001)], 'big.bin'));
+    window.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
+  });
+  await expect(status(page)).toContainText('over 20 MB');
+});
+
 test('invalid input shows an error and disables the result buttons', async ({ page }) => {
   await input(page).fill('%ZZ');
   await expect(output(page)).toHaveClass(/error/);
@@ -209,10 +251,10 @@ test('format pages work without JavaScript', async ({ browser, baseURL }) => {
 });
 
 test('a format page opens its format, and the static page matches the running one', async ({ page, request }) => {
-  for (const path of ['ko/html/', 'jwt/']) {
+  for (const path of ['ko/html/', 'jwt/', 'ko/base64/encode/', 'html/encode/']) {
     const html = await (await request.get(path)).text();
     await page.goto(path);
-    await expect(format(page, path.split('/').at(-2))).toHaveAttribute('aria-pressed', 'true');
+    await expect(format(page, path.replace(/^ko\/|encode\/$/g, '').slice(0, -1))).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#sample-button').click();
     await expect(output(page)).toHaveText(await page.locator('.guide-example dd').last().innerText());
     const guide = await page.evaluate((source) => {
@@ -234,13 +276,16 @@ test('the address follows the format and language but never the text', async ({ 
   await expect(input(page)).toHaveValue('secret');
   await format(page, 'jwt').click();
   await page.locator('[data-mode="encode"]').click();
-  await expect(page).toHaveURL(/\/decode\/ko\/url\/$/);
+  await expect(page).toHaveURL(/\/decode\/ko\/url\/encode\/$/);
+  await page.reload();
+  await expect(page.locator('[data-mode="encode"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveTitle('URL 인코더 — decode');
 });
 
 test('every page in the sitemap exists', async ({ request, baseURL }) => {
   const sitemap = await (await request.get('sitemap.xml')).text();
   const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
-  expect(paths).toHaveLength(18);
+  expect(paths).toHaveLength(34);
   for (const path of paths) {
     const html = await (await request.get(new URL(path, baseURL).href)).text();
     expect(html).toContain(`rel="canonical" href="https://jiwon.io${path}"`);

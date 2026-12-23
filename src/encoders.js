@@ -38,9 +38,20 @@ export function encodeUnicode(input) {
   }).join('');
 }
 
-export function encodeBase64(input, { urlSafe = false } = {}) {
-  const encoded = toBase64(utf8Encoder.encode(input));
+function bytesToBase64(bytes, { urlSafe = false } = {}) {
+  const encoded = toBase64(bytes);
   return urlSafe ? encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : encoded;
+}
+
+// Formats that can also encode the bytes of a file.
+export const byteEncoders = {
+  base64: bytesToBase64,
+  hex: bytesToHex,
+  binary: (bytes) => joinBytes(bytes, binaryBytes),
+};
+
+export function encodeBase64(input, options) {
+  return bytesToBase64(utf8Encoder.encode(input), options);
 }
 
 export function encodeHtml(input) {
@@ -54,7 +65,7 @@ export function encodeHex(input) {
 }
 
 export function encodeBinary(input) {
-  return joinBytes(utf8Encoder.encode(input), binaryBytes);
+  return byteEncoders.binary(utf8Encoder.encode(input));
 }
 
 export function encodeJsonString(input) {

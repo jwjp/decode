@@ -1,21 +1,24 @@
 import '@fontsource-variable/dm-sans/index.css';
-import '@fontsource-variable/noto-sans-kr/index.css';
 import '@fontsource/dm-mono/latin-400.css';
 import './style.css';
 import { copy, encodeFormats, formats, modeCopy } from './content.js';
 import { charsets, decoders } from './decoders.js';
 import { detectFormats } from './detect.js';
-import { bytesToHex, encoders } from './encoders.js';
-import { detectFileType } from './filetype.js';
+import { byteEncoders, bytesToHex, encoders } from './encoders.js';
 import { inspectJwt } from './jwt.js';
 import { pageDescription, pageIntro, pagePath, pageTitle, parsePath } from './pages.js';
+import { createResultView } from './result-view.js';
 import { renderApp, renderGuide, renderHeading } from './template.js';
+import { showTokenDetails } from './token-details.js';
+
+// The Korean font has over 100 font-face rules, so its CSS must not delay the first paint.
+import('@fontsource-variable/noto-sans-kr/index.css');
 
 const app = document.querySelector('#app');
 const BASE = import.meta.env.BASE_URL;
-// pageFormat is null on the home page, which does not belong to one format.
-let { language, format: pageFormat } = parsePath(location.pathname.slice(BASE.length));
-if (language === 'en' && !pageFormat) {
+// pageFormat is null on the home pages, which do not belong to one format.
+let { language, format: pageFormat, mode } = parsePath(location.pathname.slice(BASE.length));
+if (language === 'en' && !pageFormat && mode === 'decode') {
   // Other addresses say which language they are in, so only the main page follows the saved choice.
   try {
     if (localStorage.getItem('decode.language') === 'ko') language = 'ko';
@@ -24,31 +27,44 @@ if (language === 'en' && !pageFormat) {
   }
 }
 let selected = pageFormat ?? 'url';
-let mode = 'decode';
 let inputValue = '';
+// A file to encode, as { name, bytes }. It takes the place of the input text.
+let file = null;
+// Goes up whenever the input changes, so that a file that finishes loading late is ignored.
+let inputVersion = 0;
 let decoded = '';
-// The bytes of a decoded result that is not text.
+// The bytes and file type of a decoded result that is not text.
 let binary = null;
-let plusAsSpace = true;
-let spaceAsPlus = true;
-let urlSafe = false;
-let charset = 'utf-8';
-let previewUrl;
+// Values of the option controls, which are kept when the page is drawn again.
+const options = { plusAsSpace: true, charset: 'utf-8', spaceAsPlus: true, urlSafe: false };
 let pendingUpdate;
+// Receives files dropped anywhere on the page. render() replaces it.
+let openFile;
 
 // Longer input is converted after a pause in typing so that the page stays responsive.
 const INSTANT_LIMIT = 100_000;
 const UPDATE_DELAY = 200;
 const MAX_SUGGESTIONS = 3;
-// Laying out the hex of a large file would freeze the page.
-const MAX_BYTES_SHOWN = 10_000;
-const MAX_TEXT_SHOWN = 200_000;
+const MAX_FILE_SIZE = 20_000_000;
 const BYTE_FORMATS = new Set(['url', 'base64', 'hex', 'binary']);
 
 function countCharacters(text) {
   let count = 0;
   for (const _ of text) count += 1;
   return count;
+}
+
+// Returns null if the bytes are not UTF-8 text.
+function readText(bytes) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function currentPage() {
+  return { language, format: pageFormat, mode };
 }
 
 function setLanguage(nextLanguage) {
@@ -63,53 +79,70 @@ function setLanguage(nextLanguage) {
   app.querySelector(`[data-language="${language}"]`).focus();
 }
 
-// Keeps the address in step with the language and format. Input text is never put in the address.
+function setMode(nextMode) {
+  if (mode === nextMode) return;
+  mode = nextMode;
+  if (mode === 'encode' && selected === 'jwt') {
+    selected = 'url';
+    pageFormat = 'url';
+  }
+  if (file) {
+    // Only encoding works on files, but the text of one can still be decoded.
+    inputValue = readText(file.bytes) ?? '';
+    file = null;
+  }
+  inputVersion += 1;
+  render();
+  app.querySelector(`[data-mode="${mode}"]`).focus();
+}
+
+// Keeps the address in step with the language, format, and mode. Input text is never put in the address.
 function updateHead() {
-  const page = { language, format: pageFormat };
+  const page = currentPage();
   document.documentElement.lang = language;
-  document.title = pageTitle(page, mode);
-  document.querySelector('meta[name="description"]').content = pageDescription(page, mode);
+  document.title = pageTitle(page);
+  document.querySelector('meta[name="description"]').content = pageDescription(page);
   const path = BASE + pagePath(page);
   if (location.pathname !== path) history.replaceState(null, '', path);
 }
 
+function convert() {
+  if (mode === 'decode') return decoders[selected](inputValue, options);
+  if (!file) return encoders[selected](inputValue, options);
+  if (byteEncoders[selected]) return byteEncoders[selected](file.bytes, options);
+  const text = readText(file.bytes);
+  if (text === null) throw Object.assign(new Error(), { code: 'fileNotText' });
+  return encoders[selected](text, options);
+}
+
+function saveResult() {
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(binary
+    ? new Blob([binary.bytes], { type: binary.type?.mime ?? 'application/octet-stream' })
+    : new Blob([decoded], { type: 'text/plain' }));
+  link.href = url;
+  link.download = `${mode}d.${binary ? binary.type?.extension ?? 'bin' : 'txt'}`;
+  link.click();
+  // The browser needs the URL until the download has started.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+// Draws the whole page. This runs once at the start and again when the language or mode changes.
 function render() {
   clearTimeout(pendingUpdate);
   const t = copy[language];
   const m = modeCopy[language][mode];
-  app.innerHTML = renderApp({ page: { language, format: pageFormat }, mode, selected, base: BASE });
+  app.innerHTML = renderApp({ page: currentPage(), selected, base: BASE });
   updateHead();
 
-  const grid = app.querySelector('.format-grid');
-  const input = app.querySelector('#input');
-  const output = app.querySelector('#output');
-  const copyButton = app.querySelector('#copy-button');
-  const useResultButton = app.querySelector('#use-result-button');
-  const suggestions = app.querySelector('#suggestions');
-  const hint = app.querySelector('.keyboard-hint');
-  const saveButton = app.querySelector('#save-button');
-  const preview = app.querySelector('#preview');
-  const charsetOption = app.querySelector('#charset-option');
-  const charsetSelect = app.querySelector('#charset');
-  const plusOption = app.querySelector('#plus-option');
-  const spaceOption = app.querySelector('#space-option');
-  const spaceCheckbox = app.querySelector('#space-as-plus');
-  const urlSafeOption = app.querySelector('#url-safe-option');
-  const urlSafeCheckbox = app.querySelector('#url-safe');
-  const plusCheckbox = app.querySelector('#plus-as-space');
-  const status = app.querySelector('#result-status');
-  const inputCount = app.querySelector('#input-count');
-  const outputCount = app.querySelector('#output-count');
-  const tokenDetails = app.querySelector('#token-details');
-  const help = app.querySelector('#format-help');
-
-  function setStatus(dotClass, message) {
-    // Leave an unchanged status alone so that screen readers do not repeat it on every keystroke.
-    if (status.textContent === message && status.firstChild.className === `small-dot ${dotClass}`) return;
-    const dot = document.createElement('span');
-    dot.className = `small-dot ${dotClass}`;
-    status.replaceChildren(dot, document.createTextNode(message));
-  }
+  const $ = (selector) => app.querySelector(selector);
+  const view = createResultView(app, t);
+  const input = $('#input');
+  const copyButton = $('#copy-button');
+  const useResultButton = $('#use-result-button');
+  const saveButton = $('#save-button');
+  const suggestions = $('#suggestions');
+  const fileInput = $('#file-input');
 
   function setCopyLabel(label, icon) {
     const symbol = document.createElement('span');
@@ -120,23 +153,23 @@ function render() {
 
   function updateFormat() {
     const format = mode === 'encode' ? encodeFormats[selected][language] : formats.find((item) => item.id === selected)[language];
-    input.placeholder = format.placeholder;
-    charsetOption.hidden = mode !== 'decode' || !BYTE_FORMATS.has(selected);
-    plusOption.hidden = mode !== 'decode' || selected !== 'url';
-    spaceOption.hidden = mode !== 'encode' || selected !== 'url';
-    urlSafeOption.hidden = mode !== 'encode' || selected !== 'base64';
-    help.textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
+    input.placeholder = file ? t.fileLoaded(file.name) : format.placeholder;
+    $('#charset-option').hidden = mode !== 'decode' || !BYTE_FORMATS.has(selected);
+    $('#plus-option').hidden = mode !== 'decode' || selected !== 'url';
+    $('#space-option').hidden = mode !== 'encode' || selected !== 'url';
+    $('#url-safe-option').hidden = mode !== 'encode' || selected !== 'base64';
+    $('#format-help').textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
   }
 
   function selectFormat(id) {
     selected = id;
     pageFormat = id;
-    const page = { language, format: id };
+    const page = currentPage();
     updateHead();
-    app.querySelector('#page-heading').innerHTML = renderHeading(page, mode);
-    app.querySelector('#page-intro').textContent = pageIntro(page, mode);
-    app.querySelector('#guide').innerHTML = renderGuide(page, BASE);
-    grid.querySelectorAll('.format-card').forEach((card) => card.setAttribute('aria-pressed', String(card.dataset.format === id)));
+    $('#page-heading').innerHTML = renderHeading(page);
+    $('#page-intro').textContent = pageIntro(page);
+    $('#guide').innerHTML = renderGuide(page, BASE);
+    app.querySelectorAll('.format-card').forEach((card) => card.setAttribute('aria-pressed', String(card.dataset.format === id)));
     updateFormat();
     updateResult();
   }
@@ -145,7 +178,7 @@ function render() {
   function updateSuggestions() {
     const detected = mode === 'decode' && inputValue.length <= INSTANT_LIMIT ? detectFormats(inputValue) : [];
     const ids = detected[0] === selected ? [] : detected.filter((id) => id !== selected).slice(0, MAX_SUGGESTIONS);
-    hint.hidden = ids.length > 0;
+    $('.keyboard-hint').hidden = ids.length > 0;
     // Unchanged suggestions stay in place so that screen readers do not repeat them.
     if (suggestions.dataset.ids === ids.join()) return;
     suggestions.dataset.ids = ids.join();
@@ -162,51 +195,42 @@ function render() {
     }));
   }
 
-  function describeDetail(detail) {
-    if (detail.type !== 'time') return { text: t[detail.type], level: 'warning' };
-    const parts = [];
-    if (detail.time !== undefined) {
-      parts.push(new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'long' }).format(detail.time));
-    }
-    if (detail.state !== 'info') parts.push(t.claimStates[detail.state]);
-    const level = { info: '', valid: 'success', expired: 'failure' }[detail.state] ?? 'warning';
-    return { label: `${t.claims[detail.claim]} (${detail.claim})`, text: parts.join(' · '), level };
-  }
-
-  function updateTokenDetails() {
-    const details = mode === 'decode' && selected === 'jwt' && decoded ? inspectJwt(inputValue) : [];
-    tokenDetails.hidden = !details.length;
-    tokenDetails.replaceChildren(...details.map((detail) => {
-      const { label, text, level } = describeDetail(detail);
-      const item = document.createElement('li');
-      const dot = document.createElement('span');
-      dot.className = `small-dot ${level}`;
-      item.append(dot);
-      if (label) {
-        const name = document.createElement('strong');
-        name.textContent = label;
-        item.append(name, ' ');
+  function updateResult() {
+    clearTimeout(pendingUpdate);
+    decoded = '';
+    binary = null;
+    input.removeAttribute('aria-invalid');
+    $('#input-count').textContent = file
+      ? `${file.name} · ${t.byteCount(file.bytes.length)}`
+      : t.count(countCharacters(inputValue));
+    if (!inputValue && !file) {
+      view.showEmpty(m.outputEmpty);
+    } else {
+      try {
+        decoded = convert();
+        const hasBom = mode === 'decode' && decoded.startsWith('\uFEFF');
+        view.showText(decoded, hasBom ? `${m.success} · ${t.bomNote}` : m.success);
+      } catch (error) {
+        if (error.bytes) {
+          binary = { bytes: error.bytes, type: view.showBytes(error.bytes, options.charset) };
+          decoded = bytesToHex(error.bytes);
+        } else {
+          view.showError(t.errors[error.code] ?? m.error, m.failure);
+          input.setAttribute('aria-invalid', 'true');
+        }
       }
-      item.append(text);
-      return item;
-    }));
-  }
-
-  function convert() {
-    return mode === 'encode' ? encoders[selected](inputValue, { spaceAsPlus, urlSafe }) : decoders[selected](inputValue, { plusAsSpace, charset });
-  }
-
-  // Keeps the exact text: reading it back from the textarea would turn CRLF into LF.
-  function setInput(value) {
-    inputValue = value;
-    input.value = value;
-    updateResult();
-    input.focus();
+    }
+    $('#output-count').textContent = binary ? t.byteCount(binary.bytes.length) : t.count(countCharacters(decoded));
+    copyButton.disabled = !decoded;
+    useResultButton.disabled = !decoded || Boolean(binary);
+    saveButton.disabled = !decoded;
+    setCopyLabel(t.copy, '⧉');
+    updateSuggestions();
+    showTokenDetails($('#token-details'), mode === 'decode' && selected === 'jwt' && decoded ? inspectJwt(inputValue) : [], t, language);
   }
 
   function scheduleUpdate() {
-    inputValue = input.value;
-    if (inputValue.length <= INSTANT_LIMIT) {
+    if ((file ? file.bytes.length : inputValue.length) <= INSTANT_LIMIT) {
       updateResult();
       return;
     }
@@ -214,150 +238,116 @@ function render() {
     copyButton.disabled = true;
     useResultButton.disabled = true;
     saveButton.disabled = true;
-    setStatus('', t.converting);
+    view.setStatus('', t.converting);
     pendingUpdate = setTimeout(updateResult, UPDATE_DELAY);
   }
 
-  function showBytes(bytes) {
-    const type = detectFileType(bytes);
-    binary = { bytes, type };
-    decoded = bytesToHex(bytes);
-    output.textContent = bytes.length > MAX_BYTES_SHOWN
-      ? `${bytesToHex(bytes.subarray(0, MAX_BYTES_SHOWN))}\n\n${t.bytesTruncated(MAX_BYTES_SHOWN, bytes.length)}`
-      : decoded;
-    setStatus('warning', type ? t.fileFound(type.name) : t.bytesShown(charset.toUpperCase()));
+  function changeInput(text, nextFile = null) {
+    inputVersion += 1;
+    inputValue = text;
+    file = nextFile;
+    updateFormat();
+    scheduleUpdate();
   }
 
-  function shownText(text) {
-    if (text.length <= MAX_TEXT_SHOWN) return text;
-    // Do not cut a surrogate pair in half.
-    const end = /[\uD800-\uDBFF]/.test(text[MAX_TEXT_SHOWN - 1]) ? MAX_TEXT_SHOWN - 1 : MAX_TEXT_SHOWN;
-    return `${text.slice(0, end)}\n\n${t.textTruncated}`;
+  // Keeps the exact text: reading it back from the textarea would turn CRLF into LF.
+  function setInput(text, nextFile) {
+    input.value = text;
+    changeInput(text, nextFile);
+    input.focus();
   }
 
-  function updatePreview() {
-    URL.revokeObjectURL(previewUrl);
-    preview.hidden = true;
-    preview.replaceChildren();
-    if (!binary?.type?.mime.startsWith('image/')) return;
-    previewUrl = URL.createObjectURL(new Blob([binary.bytes], { type: binary.type.mime }));
-    const image = document.createElement('img');
-    image.alt = t.previewAlt;
-    // Damaged images stay hidden.
-    image.addEventListener('load', () => { preview.hidden = false; });
-    image.src = previewUrl;
-    preview.append(image);
-  }
-
-  function updateResult() {
-    clearTimeout(pendingUpdate);
-    binary = null;
-    inputCount.textContent = t.count(countCharacters(inputValue));
-    output.classList.remove('error');
-    input.removeAttribute('aria-invalid');
-    if (!inputValue) {
-      decoded = '';
-      output.textContent = m.outputEmpty;
-      output.classList.add('empty');
-      setStatus('', t.waiting);
-    } else {
-      try {
-        decoded = convert();
-        output.textContent = shownText(decoded) || t.emptyResult;
-        output.classList.toggle('empty', !decoded);
-        const hasBom = mode === 'decode' && decoded.startsWith('\uFEFF');
-        setStatus('success', hasBom ? `${m.success} · ${t.bomNote}` : m.success);
-      } catch (error) {
-        output.classList.remove('empty');
-        if (error.bytes) {
-          showBytes(error.bytes);
-        } else {
-          decoded = '';
-          output.textContent = mode === 'encode' ? m.error : (t.errors[error.code] || t.errors.unknown);
-          output.classList.add('error');
-          input.setAttribute('aria-invalid', 'true');
-          setStatus('failure', m.failure);
-        }
-      }
+  openFile = async (source) => {
+    inputVersion += 1;
+    const version = inputVersion;
+    if (source.size > MAX_FILE_SIZE) {
+      view.setStatus('failure', t.errors.fileTooLarge);
+      return;
     }
-    outputCount.textContent = binary ? t.byteCount(binary.bytes.length) : t.count(countCharacters(decoded));
-    copyButton.disabled = !decoded;
-    useResultButton.disabled = !decoded || Boolean(binary);
-    saveButton.disabled = !decoded;
-    setCopyLabel(t.copy, '⧉');
-    updateSuggestions();
-    updateTokenDetails();
-    updatePreview();
-  }
+    let bytes;
+    try {
+      bytes = new Uint8Array(await source.arrayBuffer());
+    } catch {
+      // Folders cannot be read, for example.
+      if (version === inputVersion) view.setStatus('failure', t.errors.fileUnreadable);
+      return;
+    }
+    if (version !== inputVersion) return;
+    if (mode === 'encode') {
+      setInput('', { name: source.name, bytes });
+      return;
+    }
+    const text = readText(bytes);
+    if (text === null) view.setStatus('failure', t.errors.fileNotText);
+    else setInput(text);
+  };
 
-  grid.querySelectorAll('.format-card').forEach((card) => {
+  app.querySelectorAll('.format-card').forEach((card) => {
     card.addEventListener('click', () => selectFormat(card.dataset.format));
   });
-
   app.querySelectorAll('[data-language]').forEach((button) => {
     button.addEventListener('click', () => setLanguage(button.dataset.language));
   });
   app.querySelectorAll('[data-mode]').forEach((button) => {
-    button.addEventListener('click', () => {
-      if (mode === button.dataset.mode) return;
-      mode = button.dataset.mode;
-      if (mode === 'encode' && selected === 'jwt') {
-        selected = 'url';
-        pageFormat = 'url';
-      }
-      render();
-      app.querySelector(`[data-mode="${mode}"]`).focus();
+    button.addEventListener('click', () => setMode(button.dataset.mode));
+  });
+
+  $('#charset').append(...charsets.map((name) => new Option(name.toUpperCase(), name)));
+  for (const [selector, name, property] of [
+    ['#charset', 'charset', 'value'],
+    ['#plus-as-space', 'plusAsSpace', 'checked'],
+    ['#space-as-plus', 'spaceAsPlus', 'checked'],
+    ['#url-safe', 'urlSafe', 'checked'],
+  ]) {
+    const control = $(selector);
+    control[property] = options[name];
+    control.addEventListener('change', () => {
+      options[name] = control[property];
+      updateResult();
     });
-  });
+  }
+
   input.value = inputValue;
-  input.addEventListener('input', scheduleUpdate);
-  charsetSelect.append(...charsets.map((name) => new Option(name.toUpperCase(), name, false, name === charset)));
-  charsetSelect.addEventListener('change', () => {
-    charset = charsetSelect.value;
-    updateResult();
-  });
-  plusCheckbox.checked = plusAsSpace;
-  plusCheckbox.addEventListener('change', () => {
-    plusAsSpace = plusCheckbox.checked;
-    updateResult();
-  });
-  spaceCheckbox.checked = spaceAsPlus;
-  spaceCheckbox.addEventListener('change', () => {
-    spaceAsPlus = spaceCheckbox.checked;
-    updateResult();
-  });
-  urlSafeCheckbox.checked = urlSafe;
-  urlSafeCheckbox.addEventListener('change', () => {
-    urlSafe = urlSafeCheckbox.checked;
-    updateResult();
-  });
-  app.querySelector('#sample-button').addEventListener('click', () => {
+  input.addEventListener('input', () => changeInput(input.value));
+  $('#sample-button').addEventListener('click', () => {
     setInput(mode === 'encode' ? encodeFormats[selected][language].sample : formats.find((item) => item.id === selected)[language].sample);
   });
-  app.querySelector('#clear-button').addEventListener('click', () => setInput(''));
-  saveButton.addEventListener('click', () => {
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(binary
-      ? new Blob([binary.bytes], { type: binary.type?.mime ?? 'application/octet-stream' })
-      : new Blob([decoded], { type: 'text/plain' }));
-    link.href = url;
-    link.download = `${mode}d.${binary ? binary.type?.extension ?? 'bin' : 'txt'}`;
-    link.click();
-    // The browser needs the URL until the download has started.
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  $('#clear-button').addEventListener('click', () => setInput(''));
+  $('#file-button').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) openFile(fileInput.files[0]);
+    // Lets the same file be chosen again.
+    fileInput.value = '';
   });
+  saveButton.addEventListener('click', saveResult);
   useResultButton.addEventListener('click', () => setInput(decoded));
   copyButton.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(decoded);
       setCopyLabel(t.copied, '✓');
     } catch {
-      setStatus('failure', t.copyFailed);
+      view.setStatus('failure', t.copyFailed);
     }
   });
 
   updateFormat();
   updateResult();
 }
+
+// Without these, dropping a file outside the input would replace the page with the file.
+window.addEventListener('dragover', (event) => {
+  if (!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+  document.body.classList.add('dragging');
+});
+window.addEventListener('dragleave', (event) => {
+  if (!event.relatedTarget) document.body.classList.remove('dragging');
+});
+window.addEventListener('drop', (event) => {
+  document.body.classList.remove('dragging');
+  if (!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+  if (event.dataTransfer.files.length) openFile(event.dataTransfer.files[0]);
+});
 
 render();

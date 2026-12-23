@@ -39,7 +39,7 @@ export function fillPage(html, page, base) {
   const replacements = [
     ['<html lang="en">', `<html lang="${page.language}">`],
     ['<!-- page-head -->', renderHead(page, base)],
-    ['<!-- page-body -->', renderApp({ page, mode: 'decode', selected: page.format ?? 'url', base })],
+    ['<!-- page-body -->', renderApp({ page, selected: page.format ?? 'url', base })],
   ];
   return replacements.reduce((result, [marker, content]) => {
     if (!result.includes(marker)) throw new Error(`index.html is missing ${marker}`);

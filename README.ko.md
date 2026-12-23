@@ -27,9 +27,11 @@ JWT는 발급, 사용 시작, 만료 시간을 현지 시간으로 표시하고,
 
 URL, Base64, Hex, Binary 입력은 EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, Windows-1252 텍스트로도 읽을 수 있습니다. 결과가 텍스트가 아니면 바이트를 Hex로 표시하고, PNG·JPEG·GIF·WebP 이미지는 미리 보여줍니다. **저장** 버튼으로 결과를 파일로 내려받을 수 있습니다.
 
+**파일 열기**를 누르거나 페이지에 파일을 끌어다 놓으면 20MB까지 입력으로 쓸 수 있습니다. Base64, Hex, Binary 인코딩은 바이트를 그대로 변환하고, 나머지 형식은 UTF-8 텍스트 파일만 읽습니다.
+
 여러 번 인코딩된 텍스트는 **결과를 입력으로** 버튼으로 한 단계씩 풀 수 있습니다.
 
-형식마다 [/decode/ko/base64/](https://jiwon.io/decode/ko/base64/)처럼 별도 주소가 있습니다. 입력한 텍스트는 주소에 넣지 않습니다.
+형식마다 [/decode/ko/base64/](https://jiwon.io/decode/ko/base64/)처럼 별도 주소가 있습니다. 인코더는 [/decode/ko/base64/encode/](https://jiwon.io/decode/ko/base64/encode/)처럼 뒤에 `encode/`가 붙습니다. 입력한 텍스트는 주소에 넣지 않습니다.
 
 **Decode / Encode** 스위치로 변환 방향을 선택할 수 있습니다. JWT 인코딩은 사용 가능한 토큰을 만들려면 서명이 필요하므로 제공하지 않습니다.
 

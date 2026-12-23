@@ -74,12 +74,12 @@ export const encodeFormats = {
 
 export const modeCopy = {
   en: {
-    decode: { pageTitle: 'decode — Text decoder', metaDescription: 'Decode URL, Unicode, Base64, HTML entities, Hex, and more in your browser.', heroFirst: 'Turn encoded text', heroSecond: 'into something readable.', intro: 'Paste an encoded string, choose a format, and see the result instantly.', workspaceLabel: 'Decoder workspace', formatLabel: 'Decoding format', formatHeading: 'Decoding format', workspaceHeading: 'Decode text', inputLabel: 'Text to decode', outputEmpty: 'Your decoded text will appear here.', success: 'Decoded', failure: 'Check the input format' },
+    decode: { pageTitle: 'decode — Text decoder', metaDescription: 'Decode URL, Unicode, Base64, HTML entities, Hex, and more in your browser.', heroFirst: 'Turn encoded text', heroSecond: 'into something readable.', intro: 'Paste an encoded string, choose a format, and see the result instantly.', workspaceLabel: 'Decoder workspace', formatLabel: 'Decoding format', formatHeading: 'Decoding format', workspaceHeading: 'Decode text', inputLabel: 'Text to decode', outputEmpty: 'Your decoded text will appear here.', success: 'Decoded', failure: 'Check the input format', error: 'Could not decode this input.' },
     encode: { pageTitle: 'decode — Text encoder', metaDescription: 'Encode URL, Unicode, Base64, HTML entities, Hex, and more in your browser.', heroFirst: 'Turn plain text', heroSecond: 'into encoded form.', intro: 'Enter text, choose a format, and see the encoded result instantly.', workspaceLabel: 'Encoder workspace', formatLabel: 'Encoding format', formatHeading: 'Encoding format', workspaceHeading: 'Encode text', inputLabel: 'Text to encode', outputEmpty: 'Your encoded text will appear here.', success: 'Encoded', failure: 'Could not encode this input', error: 'Could not encode this input.' },
     modeLabel: 'Conversion mode',
   },
   ko: {
-    decode: { pageTitle: 'decode — 텍스트 디코더', metaDescription: 'URL, Unicode, Base64, HTML, Hex 등 다양한 형식의 텍스트를 브라우저에서 디코딩하세요.', heroFirst: '복잡한 문자를', heroSecond: '읽을 수 있는 텍스트로.', intro: '인코딩된 문자열을 붙여넣으세요. 형식을 고르면 결과가 바로 나타납니다.', workspaceLabel: '디코더 작업 공간', formatLabel: '디코딩 형식', formatHeading: '디코딩 형식', workspaceHeading: '변환하기', inputLabel: '디코딩할 텍스트', outputEmpty: '여기에 디코딩 결과가 표시됩니다.', success: '디코딩 완료', failure: '형식을 확인해 주세요' },
+    decode: { pageTitle: 'decode — 텍스트 디코더', metaDescription: 'URL, Unicode, Base64, HTML, Hex 등 다양한 형식의 텍스트를 브라우저에서 디코딩하세요.', heroFirst: '복잡한 문자를', heroSecond: '읽을 수 있는 텍스트로.', intro: '인코딩된 문자열을 붙여넣으세요. 형식을 고르면 결과가 바로 나타납니다.', workspaceLabel: '디코더 작업 공간', formatLabel: '디코딩 형식', formatHeading: '디코딩 형식', workspaceHeading: '변환하기', inputLabel: '디코딩할 텍스트', outputEmpty: '여기에 디코딩 결과가 표시됩니다.', success: '디코딩 완료', failure: '형식을 확인해 주세요', error: '입력을 디코딩할 수 없습니다.' },
     encode: { pageTitle: 'decode — 텍스트 인코더', metaDescription: 'URL, Unicode, Base64, HTML, Hex 등 다양한 형식의 텍스트를 브라우저에서 인코딩하세요.', heroFirst: '일반 텍스트를', heroSecond: '인코딩된 형태로.', intro: '텍스트를 입력하고 형식을 고르면 인코딩 결과가 바로 나타납니다.', workspaceLabel: '인코더 작업 공간', formatLabel: '인코딩 형식', formatHeading: '인코딩 형식', workspaceHeading: '변환하기', inputLabel: '인코딩할 텍스트', outputEmpty: '여기에 인코딩 결과가 표시됩니다.', success: '인코딩 완료', failure: '인코딩할 수 없는 입력입니다', error: '이 입력을 인코딩할 수 없습니다.' },
     modeLabel: '변환 방향',
   },
@@ -95,7 +95,8 @@ export const copy = {
     emptyResult: 'Empty result.', waiting: 'Waiting for input',
     copyFailed: 'Could not access the clipboard.',
     signatureNote: 'The signature is not verified.',
-    exampleInput: 'Encoded', exampleOutput: 'Decoded', formatPages: 'Other formats',
+    exampleInput: 'Encoded', exampleOutput: 'Decoded', exampleText: 'Text', anyText: 'Text', decoder: 'decoder', encoder: 'encoder',
+    openFile: 'Open file', fileLoaded: (name) => `${name}\n\nType or paste text to replace this file.`, formatPages: 'Other formats',
     tokenDetails: 'Token details',
     claims: { iat: 'Issued', nbf: 'Valid from', exp: 'Expires' },
     claimStates: { expired: 'Expired', valid: 'Not expired', notYetValid: 'Not valid yet', milliseconds: 'Looks like milliseconds. JWT times must be in seconds.', invalid: 'Not a number, so it cannot be read as a time.' },
@@ -120,7 +121,9 @@ export const copy = {
       invalidJsonString: 'Enter a valid quoted JSON string. Example: "Hello\\nworld"',
       invalidTokenParts: 'Enter a token with 2 or 3 dot-separated parts.',
       invalidTokenJson: 'Could not read the JSON part of this token.',
-      unknown: 'Could not decode this input.',
+      fileTooLarge: 'This file is over 20 MB.',
+      fileUnreadable: 'Could not read this file.',
+      fileNotText: 'This file is not UTF-8 text. Base64, Hex, and Binary encoding can read any file.',
     },
   },
   ko: {
@@ -132,7 +135,8 @@ export const copy = {
     emptyResult: '빈 결과입니다.', waiting: '입력을 기다리는 중',
     copyFailed: '클립보드 접근에 실패했습니다.',
     signatureNote: '서명은 검증하지 않습니다.',
-    exampleInput: '인코딩된 값', exampleOutput: '디코딩 결과', formatPages: '다른 형식',
+    exampleInput: '인코딩된 값', exampleOutput: '디코딩 결과', exampleText: '텍스트', anyText: '텍스트', decoder: '디코더', encoder: '인코더',
+    openFile: '파일 열기', fileLoaded: (name) => `${name}\n\n텍스트를 입력하거나 붙여넣으면 이 파일을 대신합니다.`, formatPages: '다른 형식',
     tokenDetails: '토큰 정보',
     claims: { iat: '발급', nbf: '사용 시작', exp: '만료' },
     claimStates: { expired: '만료됨', valid: '만료 전', notYetValid: '아직 사용할 수 없음', milliseconds: '밀리초로 보입니다. JWT 시간은 초 단위여야 합니다.', invalid: '숫자가 아니어서 시간으로 읽을 수 없습니다.' },
@@ -157,7 +161,9 @@ export const copy = {
       invalidJsonString: '따옴표를 포함한 올바른 JSON 문자열을 입력하세요. 예: "Hello\\nworld"',
       invalidTokenParts: '점으로 구분된 2부분 또는 3부분 토큰을 입력하세요.',
       invalidTokenJson: '토큰의 JSON 부분을 읽을 수 없습니다.',
-      unknown: '입력을 디코딩할 수 없습니다.',
+      fileTooLarge: '파일이 20MB보다 큽니다.',
+      fileUnreadable: '파일을 읽을 수 없습니다.',
+      fileNotText: 'UTF-8 텍스트 파일이 아닙니다. Base64, Hex, Binary 인코딩은 모든 파일을 읽을 수 있습니다.',
     },
   },
 };

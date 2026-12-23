@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encoders } from './encoders.js';
+import { byteEncoders, encoders } from './encoders.js';
 import { decoders } from './decoders.js';
 
 test('encoding matches each supported text format', () => {
@@ -17,6 +17,13 @@ test('URL and Base64 options', () => {
   assert.equal(encoders.url('a b+c', { spaceAsPlus: false }), 'a%20b%2Bc');
   assert.equal(encoders.base64('🚀', { urlSafe: true }), '8J-agA');
   assert.equal(encoders.base64('🚀'), '8J+agA==');
+});
+
+test('files are encoded byte for byte', () => {
+  const bytes = Uint8Array.of(0xff, 0x00, 0x0d, 0x0a);
+  assert.equal(byteEncoders.base64(bytes, { urlSafe: true }), '_wANCg');
+  assert.equal(byteEncoders.hex(bytes), 'FF 00 0D 0A');
+  assert.equal(byteEncoders.binary(bytes.subarray(0, 2)), '11111111 00000000');
 });
 
 test('encoded text decodes back to the original, including Unicode and controls', () => {

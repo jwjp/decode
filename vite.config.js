@@ -34,7 +34,7 @@ export default defineConfig(({ command, isPreview }) => ({
       injectTo: 'head-prepend',
     }],
   }, {
-    // Turns the built index.html into one page per language and format, plus a sitemap.
+    // Turns the built index.html into one page per language, format, and mode, plus a sitemap.
     name: 'static-pages',
     apply: 'build',
     generateBundle: {
@@ -53,6 +53,6 @@ export default defineConfig(({ command, isPreview }) => ({
   }, {
     name: 'dev-page',
     apply: 'serve',
-    transformIndexHtml: (html) => fillPage(html, { language: 'en', format: null }, '/'),
+    transformIndexHtml: (html) => fillPage(html, { language: 'en', format: null, mode: 'decode' }, '/'),
   }],
 }));
