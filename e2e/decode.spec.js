@@ -79,6 +79,19 @@ test('all steps of nested encodings can be decoded at once and revisited', async
   await expect(page.locator('#all-steps-button')).toBeHidden();
 });
 
+test('changing an option updates every step', async ({ page }) => {
+  const steps = page.locator('#steps button');
+  await input(page).fill('a%2Bb%252Bc+d');
+  await page.locator('#all-steps-button').click();
+  await expect(steps.nth(1)).toHaveText('URL a+b%2Bc d');
+  await steps.nth(0).click();
+  await page.locator('#plus-as-space').uncheck();
+  await expect(output(page)).toHaveText('a+b%2Bc+d');
+  await expect(steps.nth(1)).toHaveText('URL a+b%2Bc+d');
+  await steps.nth(1).click();
+  await expect(output(page)).toHaveText('a+b+c+d');
+});
+
 test('long steps do not widen a small page', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await input(page).fill(Buffer.from(encodeURIComponent('한글'.repeat(50))).toString('base64'));
@@ -308,6 +321,11 @@ test('the address follows the format and language but never the text', async ({ 
   await page.reload();
   await expect(page.locator('[data-mode="encode"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveTitle('URL 인코더 — decode');
+  await format(page, 'hex').click();
+  const href = (selector) => page.locator(selector).getAttribute('href');
+  expect(await href('link[rel="canonical"]')).toBe('https://jiwon.io/decode/ko/hex/encode/');
+  expect(await href('link[hreflang="en"]')).toBe('https://jiwon.io/decode/hex/encode/');
+  expect(await href('link[hreflang="x-default"]')).toBe('https://jiwon.io/decode/hex/encode/');
 });
 
 test('every page in the sitemap exists', async ({ request, baseURL }) => {

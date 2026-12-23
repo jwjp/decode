@@ -107,6 +107,11 @@ function updateHead() {
   document.documentElement.lang = language;
   document.title = pageTitle(page);
   document.querySelector('meta[name="description"]').content = pageDescription(page);
+  const setAddress = (link, target) => { link.href = new URL(BASE + pagePath(target), link.href).href; };
+  setAddress(document.querySelector('link[rel="canonical"]'), page);
+  document.querySelectorAll('link[hreflang]').forEach((link) => {
+    setAddress(link, { ...page, language: link.hreflang === 'ko' ? 'ko' : 'en' });
+  });
   const path = BASE + pagePath(page);
   if (location.pathname !== path) history.replaceState(null, '', path);
 }
@@ -353,7 +358,10 @@ function render() {
     control[property] = options[name];
     control.addEventListener('change', () => {
       options[name] = control[property];
-      updateResult();
+      // An option can change the result of any step, so follow the text again from the start.
+      if (steps.length) steps = findSteps(steps[0].input, options);
+      if (steps.length) showStep(Math.min(currentStep, steps.length - 1));
+      else updateResult();
     });
   }
 

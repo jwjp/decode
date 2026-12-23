@@ -84,7 +84,10 @@ test('Hex and binary decoding: UTF-8 bytes', () => {
 test('Hex decoding: each separated value is its own byte', () => {
   assert.equal(decodeHex('0x4,0x5'), '\x04\x05');
   assert.equal(decodeHex('0x48, 0x69, 0xA'), 'Hi\n');
-  assert.equal(decodeHex('48 69 a'), 'Hi\n');
+  assert.equal(decodeHex('0x 48 69'), 'Hi');
+  assert.throws(() => decodeHex('48 65 6'), { code: 'invalidHex' });
+  assert.throws(() => decodeHex('4 8 6 5'), { code: 'invalidHex' });
+  assert.throws(() => decodeHex('48 0x'), { code: 'invalidHex' });
   assert.equal(decodeHex('4865 6C6C6F'), 'Hello');
   assert.equal(decodeHex('48656\r\nC6C6F\r\n'), 'Hello');
   assert.throws(() => decodeHex('0x486,0x56C'), { code: 'invalidHex' });
@@ -96,6 +99,9 @@ test('Hex decoding: dumps and code arrays', () => {
   assert.equal(decodeHex('"\\x48\\x69"'), 'Hi');
   assert.equal(decodeHex('00000000: 4865 6c6c 6f20 776f 726c 6421 2061 6263  Hello world! abc\n00000010: 6465                                     de\n'), 'Hello world! abcde');
   assert.equal(decodeHex('00000000  48 65 6c 6c 6f 20 77 6f  72 6c 64                 |Hello world|\n0000000b\n'), 'Hello world');
+  assert.equal(decodeHex('0x0000:  4865 6c6c 6f  Hello'), 'Hello');
+  // This is data, not an offset.
+  assert.equal(decodeHex('4865: 6c6c'), 'Hell');
   // hexdump writes * for repeated lines, whose bytes are not known here.
   assert.throws(() => decodeHex('00000000  41 41  |AA|\n*\n00000020\n'), { code: 'invalidHex' });
 });

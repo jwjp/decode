@@ -130,9 +130,10 @@ export function decodeBase64(input, { charset } = {}) {
 // Reads the byte column of xxd, tcpdump, and "hexdump -C" output. Returns null for anything else.
 function readHexDump(input) {
   const lines = input.split(/\r?\n/).filter((line) => line.trim());
+  // A short number before a colon may be data, so offsets need 7 digits or 0x.
   let digits = '';
   for (const [index, line] of lines.entries()) {
-    const match = /^\s*(?:0x)?[0-9a-f]{4,}:\s+((?:[0-9a-f]{2})+(?: (?:[0-9a-f]{2})+)*)(?:\s{2}.*|\s*)$/i.exec(line)
+    const match = /^\s*(?:0x[0-9a-f]{4,}|[0-9a-f]{7,}):\s+((?:[0-9a-f]{2})+(?: (?:[0-9a-f]{2})+)*)(?:\s{2}.*|\s*)$/i.exec(line)
       ?? /^[0-9a-f]{8,}\s{2}((?:[0-9a-f]{2}\s{1,2}){1,16})\s*\|.*\|\s*$/i.exec(line);
     if (match) digits += match[1].replace(/\s/g, '');
     // "hexdump -C" ends with a line that has only the total length.
@@ -145,15 +146,15 @@ function readHexDump(input) {
 function readHexDigits(input) {
   const dump = readHexDump(input);
   if (dump) return dump;
-  const values = input.replace(/0x|\\x/gi, ' ').split(/[\s,;:{}[\]()"'-]+/).filter(Boolean);
-  if (!values.length || values.some((value) => /[^0-9a-f]/i.test(value))) throw decodeError('invalidHex');
+  const values = input.replace(/(?:0x|\\x)\s*/gi, ' 0x').split(/[\s,;:{}[\]()"'-]+/).filter(Boolean);
+  if (!values.length || values.some((value) => !/^(?:0x)?[0-9a-f]+$/i.test(value))) throw decodeError('invalidHex');
 
   // One long run of digits may be wrapped at any column, so its line breaks do not separate bytes.
   const wrapped = values.some(({ length }) => length > 2) && /^[0-9a-f\r\n]+$/i.test(input.trim());
-  // Otherwise a single digit is a whole byte: "0x4,0x5" is 04 05, not 45.
-  const digits = wrapped ? values.join('') : values.map((value) => (value.length === 1 ? `0${value}` : value)).join('');
-  if (digits.length % 2 || (!wrapped && values.some(({ length }) => length > 1 && length % 2))) throw decodeError('invalidHex');
-  return digits;
+  // Otherwise every value must be whole bytes. Only 0x4 can leave out a zero: a bare 4 may be a byte that was cut off.
+  const parts = wrapped ? [values.join('')] : values.map((value) => value.replace(/^0x(?=.$)/i, '0').replace(/^0x/i, ''));
+  if (parts.some(({ length }) => length % 2)) throw decodeError('invalidHex');
+  return parts.join('');
 }
 
 export function decodeHex(input, { charset } = {}) {
