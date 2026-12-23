@@ -29,7 +29,7 @@ URL, Base64, Hex, Binary 입력은 EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, W
 
 **파일 열기**를 누르거나 페이지에 파일을 끌어다 놓으면 20MB까지 입력으로 쓸 수 있습니다. Base64, Hex, Binary 인코딩은 바이트를 그대로 변환하고, 나머지 형식은 UTF-8 텍스트 파일만 읽습니다.
 
-여러 번 인코딩된 텍스트는 **결과를 입력으로** 버튼으로 한 단계씩 풀 수 있습니다.
+여러 번 인코딩된 텍스트는 **결과를 입력으로** 버튼으로 한 단계씩 풀 수 있습니다. **모두 풀기**를 누르면 한 번에 풀고 각 단계를 보여주며, 원하는 단계로 돌아갈 수 있습니다.
 
 형식마다 [/decode/ko/base64/](https://jiwon.io/decode/ko/base64/)처럼 별도 주소가 있습니다. 인코더는 [/decode/ko/base64/encode/](https://jiwon.io/decode/ko/base64/encode/)처럼 뒤에 `encode/`가 붙습니다. 입력한 텍스트는 주소에 넣지 않습니다.
 

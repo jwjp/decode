@@ -60,6 +60,25 @@ test('decodes nested encodings with suggestions and "Use as input"', async ({ pa
   await expect(suggestions(page)).toHaveCount(0);
 });
 
+test('all steps of nested encodings can be decoded at once and revisited', async ({ page }) => {
+  const steps = page.locator('#steps button');
+  const text = Buffer.from('%26lt%3Bb%26gt%3B').toString('base64');
+  await input(page).fill(text);
+  await page.locator('#all-steps-button').click();
+  await expect(output(page)).toHaveText('<b>');
+  await expect(steps).toHaveCount(3);
+  await expect(page).toHaveURL(/\/decode\/html\/$/);
+  await steps.nth(0).click();
+  await expect(input(page)).toHaveValue(text);
+  await expect(output(page)).toHaveText('%26lt%3Bb%26gt%3B');
+  await expect(steps.nth(0)).toBeFocused();
+  await page.locator('[data-language="ko"]').click();
+  await expect(steps.nth(0)).toHaveAttribute('aria-current', 'step');
+  await input(page).fill('%ED%95%9C');
+  await expect(page.locator('#steps')).toBeHidden();
+  await expect(page.locator('#all-steps-button')).toBeHidden();
+});
+
 test('"Use as input" keeps CRLF line endings', async ({ page }) => {
   await format(page, 'hex').click();
   await input(page).fill('41 0D 0A 42');

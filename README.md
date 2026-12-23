@@ -29,7 +29,7 @@ URL, Base64, Hex, and Binary input can also be read as EUC-KR, Shift_JIS, GB1803
 
 **Open file**, or drop a file on the page, to use a file of up to 20 MB as the input. Base64, Hex, and Binary encoding keep every byte; other formats need UTF-8 text.
 
-For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time.
+For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time. **Decode all steps** does this at once and lists each step, so you can go back to any of them.
 
 Each format has its own address, such as [/decode/base64/](https://jiwon.io/decode/base64/) and [/decode/ko/base64/](https://jiwon.io/decode/ko/base64/). Encoders have their own too, such as [/decode/base64/encode/](https://jiwon.io/decode/base64/encode/). Your text is never put in the address.
 
