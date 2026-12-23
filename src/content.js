@@ -51,20 +51,20 @@ export const encodeFormats = {
     ko: { description: '비 ASCII 문자, 제어 문자, 역슬래시를 Unicode 이스케이프로 바꿉니다.', sample: '안녕하세요 👋', placeholder: '안녕하세요 👋' },
   },
   base64: {
-    en: { description: 'Encode UTF-8 text as Base64 or Base64URL.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
-    ko: { description: 'UTF-8 텍스트를 Base64나 Base64URL로 인코딩합니다.', sample: '안녕하세요', placeholder: '안녕하세요' },
+    en: { description: 'Encode UTF-8 text or a file as Base64 or Base64URL.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+    ko: { description: 'UTF-8 텍스트나 파일을 Base64 또는 Base64URL로 인코딩합니다.', sample: '안녕하세요', placeholder: '안녕하세요' },
   },
   html: {
     en: { description: 'Escape &, <, >, quotation marks, and apostrophes as HTML entities.', sample: '<h1>Hello & world</h1>', placeholder: '<div>Hello & world</div>' },
     ko: { description: '&, <, >, 따옴표, 작은따옴표를 HTML 엔티티로 바꿉니다.', sample: '<h1>안녕 & 세계</h1>', placeholder: '<div>안녕 & 세계</div>' },
   },
   hex: {
-    en: { description: 'Encode UTF-8 bytes as hexadecimal pairs.', sample: 'Hello', placeholder: 'Hello' },
-    ko: { description: 'UTF-8 바이트를 16진수 두 자리씩 표시합니다.', sample: '한글', placeholder: '한글' },
+    en: { description: 'Show the bytes of UTF-8 text or a file as hexadecimal pairs.', sample: 'Hello', placeholder: 'Hello' },
+    ko: { description: 'UTF-8 텍스트나 파일의 바이트를 16진수 두 자리씩 표시합니다.', sample: '한글', placeholder: '한글' },
   },
   binary: {
-    en: { description: 'Encode UTF-8 bytes as 8-bit binary groups.', sample: 'Hi', placeholder: 'Hi' },
-    ko: { description: 'UTF-8 바이트를 8비트 이진수로 표시합니다.', sample: '한', placeholder: '한' },
+    en: { description: 'Show the bytes of UTF-8 text or a file as 8-bit binary groups.', sample: 'Hi', placeholder: 'Hi' },
+    ko: { description: 'UTF-8 텍스트나 파일의 바이트를 8비트 이진수로 표시합니다.', sample: '한', placeholder: '한' },
   },
   json: {
     en: { description: 'Quote and escape text as a JSON string.', sample: 'Hello\nworld', placeholder: 'Hello\nworld' },
