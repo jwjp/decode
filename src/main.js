@@ -8,6 +8,7 @@ import { byteEncoders, bytesToHex, encoders } from './encoders.js';
 import { inspectJwt } from './jwt.js';
 import { pageDescription, pageIntro, pagePath, pageTitle, parsePath } from './pages.js';
 import { createResultView } from './result-view.js';
+import { findSteps } from './steps.js';
 import { renderApp, renderGuide, renderHeading } from './template.js';
 import { showTokenDetails } from './token-details.js';
 
@@ -37,6 +38,9 @@ let decoded = '';
 let binary = null;
 // Values of the option controls, which are kept when the page is drawn again.
 const options = { plusAsSpace: true, charset: 'utf-8', spaceAsPlus: true, urlSafe: false };
+// Steps found by "Decode all steps", and the one on screen. Any other change to the input or format clears them.
+let steps = [];
+let currentStep = 0;
 let pendingUpdate;
 // Receives files dropped anywhere on the page. render() replaces it.
 let openFile;
@@ -82,6 +86,7 @@ function setLanguage(nextLanguage) {
 function setMode(nextMode) {
   if (mode === nextMode) return;
   mode = nextMode;
+  steps = [];
   if (mode === 'encode' && selected === 'jwt') {
     selected = 'url';
     pageFormat = 'url';
@@ -177,8 +182,18 @@ function render() {
   // Several formats can fit the same text, so suggest them instead of switching automatically.
   function updateSuggestions() {
     const detected = mode === 'decode' && inputValue.length <= INSTANT_LIMIT ? detectFormats(inputValue) : [];
+    const found = detected.length && !steps.length ? findSteps(inputValue, options) : [];
     const ids = detected[0] === selected ? [] : detected.filter((id) => id !== selected).slice(0, MAX_SUGGESTIONS);
-    $('.keyboard-hint').hidden = ids.length > 0;
+    const canDecodeAll = found.length > 1;
+    $('.keyboard-hint').hidden = ids.length > 0 || canDecodeAll;
+    const allButton = $('#all-steps-button');
+    allButton.hidden = !canDecodeAll;
+    allButton.textContent = t.decodeAll(found.length);
+    allButton.onclick = () => {
+      steps = found;
+      showStep(found.length - 1);
+      input.focus();
+    };
     // Unchanged suggestions stay in place so that screen readers do not repeat them.
     if (suggestions.dataset.ids === ids.join()) return;
     suggestions.dataset.ids = ids.join();
@@ -188,10 +203,40 @@ function render() {
       button.className = 'suggestion';
       button.textContent = formats.find((item) => item.id === id)[language].name;
       button.addEventListener('click', () => {
+        steps = [];
         selectFormat(id);
         input.focus();
       });
       return button;
+    }));
+  }
+
+  function showStep(index) {
+    currentStep = index;
+    inputVersion += 1;
+    inputValue = steps[index].input;
+    input.value = inputValue;
+    selectFormat(steps[index].format);
+  }
+
+  function updateSteps() {
+    const list = $('#steps');
+    list.hidden = !steps.length;
+    list.replaceChildren(...steps.map((step, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'step';
+      if (index === currentStep) button.setAttribute('aria-current', 'step');
+      const name = document.createElement('strong');
+      name.textContent = formats.find((item) => item.id === step.format)[language].name;
+      button.append(name, ' ', step.input.slice(0, 80));
+      button.addEventListener('click', () => {
+        showStep(index);
+        list.children[index].firstChild.focus();
+      });
+      const item = document.createElement('li');
+      item.append(button);
+      return item;
     }));
   }
 
@@ -226,6 +271,7 @@ function render() {
     saveButton.disabled = !decoded;
     setCopyLabel(t.copy, '⧉');
     updateSuggestions();
+    updateSteps();
     showTokenDetails($('#token-details'), mode === 'decode' && selected === 'jwt' && decoded ? inspectJwt(inputValue) : [], t, language);
   }
 
@@ -246,6 +292,7 @@ function render() {
     inputVersion += 1;
     inputValue = text;
     file = nextFile;
+    steps = [];
     updateFormat();
     scheduleUpdate();
   }
@@ -283,7 +330,10 @@ function render() {
   };
 
   app.querySelectorAll('.format-card').forEach((card) => {
-    card.addEventListener('click', () => selectFormat(card.dataset.format));
+    card.addEventListener('click', () => {
+      steps = [];
+      selectFormat(card.dataset.format);
+    });
   });
   app.querySelectorAll('[data-language]').forEach((button) => {
     button.addEventListener('click', () => setLanguage(button.dataset.language));
