@@ -88,7 +88,7 @@ export function renderApp({ page, selected, base }) {
           </div>
           <div class="format-grid" role="group" aria-label="${m.formatLabel}">${renderFormatCards(page.language, mode, selected)}</div>
 
-          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><div class="options">${renderOptions(t)}</div><div class="suggestions" id="suggestions" role="status"></div><button class="suggestion" id="all-steps-button" type="button" hidden></button><button class="suggestion" id="decompress-button" type="button" hidden></button><span class="keyboard-hint">${t.instant}</span></div>
+          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><div class="options">${renderOptions(t)}</div><div class="suggestions" id="suggestions" role="status"></div><button class="suggestion" id="all-steps-button" type="button" hidden></button><button class="suggestion" id="decompress-button" type="button" hidden></button><button class="suggestion" id="sound-button" type="button" hidden></button><span class="keyboard-hint">${t.instant}</span></div>
           <div class="editor-grid">
             <section class="editor-panel input-panel" aria-labelledby="input-title">
               <div class="panel-top"><div><span class="panel-index">IN / 01</span><h3 id="input-title">${t.input}</h3></div><button class="text-button" id="sample-button" type="button">${t.sample} <span aria-hidden="true">↗</span></button></div>
@@ -113,6 +113,11 @@ export function renderApp({ page, selected, base }) {
             <p id="verify-note">${t.verifyNote}</p>
           </details>
           <div class="format-help" id="format-help"></div>
+          <details class="characters" id="characters" hidden>
+            <summary>${t.characters}</summary>
+            <p id="character-note"></p>
+            <ul id="character-list"></ul>
+          </details>
           <section class="gallery" id="gallery" aria-labelledby="gallery-title" hidden>
             <h2 id="gallery-title">${t.gallery}</h2>
             <p id="gallery-note"></p>

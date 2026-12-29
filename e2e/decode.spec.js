@@ -95,6 +95,42 @@ test('compressed text is decoded in one go', async ({ page }) => {
   await expect(output(page)).toHaveText('%ED%95%9C');
 });
 
+test('hidden characters in a result can be found', async ({ page }) => {
+  const section = page.locator('#characters');
+  await input(page).fill('a%E2%80%8Bb%F0%9F%91%8D%F0%9F%8F%BD');
+  await section.locator('summary').click();
+  await expect(section.locator('#character-list > li')).toHaveCount(4);
+  await expect(section.locator('#character-list > li').nth(1)).toContainText('U+200B zero-width space E2 80 8B');
+  await expect(page.locator('#character-note')).toContainText('1 character here');
+  await page.locator('[data-language="ko"]').click();
+  await expect(section.locator('#character-list > li').last()).toContainText('피부색');
+  await input(page).fill('abc');
+  await expect(section.locator('#character-list > li')).toHaveCount(3);
+  await input(page).fill('%FF');
+  await expect(section).toBeHidden();
+});
+
+test('Morse code can be played and stopped', async ({ page }) => {
+  test.skip(await page.evaluate(() => typeof AudioContext !== 'function'), 'This browser build has no Web Audio.');
+  const button = page.locator('#sound-button');
+  await expect(button).toBeHidden();
+  await page.goto('morse/encode/');
+  await input(page).fill('SOS '.repeat(20));
+  await button.click();
+  await expect(button).toContainText('Stop');
+  await button.click();
+  await expect(button).toContainText('Play');
+  // New input stops the old sound, and a short one ends by itself.
+  await button.click();
+  await input(page).fill('E');
+  await expect(button).toContainText('Play');
+  await button.click();
+  await expect(button).toContainText('Stop');
+  await expect(button).toContainText('Play');
+  await format(page, 'url').click();
+  await expect(button).toBeHidden();
+});
+
 test('text can be seen in every format at once', async ({ page }) => {
   const rows = page.locator('#gallery li');
   await input(page).fill('Hi');

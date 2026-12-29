@@ -44,6 +44,8 @@ Each format has its own address, such as [/decode/base64/](https://jiwon.io/deco
 
 After the first visit the site also works without a connection, and browsers that support it can install it as an app. Only the files of the site are stored, never your text.
 
+**Look at each character** splits the text into Unicode code points and UTF-8 bytes, and names characters that cannot be seen, such as a zero-width space. Morse code can be played as sound.
+
 In Encode, **See it in every format** shows your text in all formats at once, for text of up to 2,000 characters.
 
 Use the **Decode / Encode** switch to choose a direction. JWT is available only in Decode because encoding a usable JWT requires signing.
