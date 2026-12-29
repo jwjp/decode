@@ -6,6 +6,7 @@ import { charsets, decoders, decodeText, parseToken } from './decoders.js';
 import { decompress } from './decompress.js';
 import { detectFormats } from './detect.js';
 import { byteEncoders, bytesToHex, encoders } from './encoders.js';
+import { createGallery } from './gallery.js';
 import { formatJson, isJsonDocument } from './json.js';
 import { inspectJwt } from './jwt.js';
 import { canVerify, verifyJwt } from './jwt-verify.js';
@@ -158,6 +159,10 @@ function render() {
   const copyButton = $('#copy-button');
   const useResultButton = $('#use-result-button');
   const saveButton = $('#save-button');
+  const showGallery = createGallery($('#gallery'), t, language, (id) => {
+    selectFormat(id);
+    input.focus();
+  });
   const allStepsButton = $('#all-steps-button');
   const decompressButton = $('#decompress-button');
   const suggestions = $('#suggestions');
@@ -359,6 +364,7 @@ function render() {
     updateSuggestions();
     updateSteps();
     updateTokenDetails();
+    showGallery(mode === 'encode' ? inputValue : '', options);
     if (steps[currentStep]?.unpack && binary) decompressResult({ focus: false });
   }
 

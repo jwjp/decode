@@ -1,3 +1,7 @@
+import { bytesToAscii85 } from './ascii85.js';
+import { bytesToBase58 } from './base58.js';
+import { rot13 } from './decoders.js';
+import { encodeMorse } from './morse.js';
 import { encodeHost } from './punycode.js';
 
 const utf8Encoder = new TextEncoder();
@@ -75,6 +79,8 @@ function bytesToBase32(bytes) {
 export const byteEncoders = {
   base64: bytesToBase64,
   base32: bytesToBase32,
+  base58: bytesToBase58,
+  ascii85: bytesToAscii85,
   hex: bytesToHex,
   binary: bytesToBinary,
 };
@@ -173,4 +179,8 @@ export const encoders = {
   json: encodeJsonString,
   'quoted-printable': encodeQuotedPrintable,
   punycode: encodePunycode,
+  base58: (input) => bytesToBase58(utf8Encoder.encode(input)),
+  ascii85: (input) => bytesToAscii85(utf8Encoder.encode(input)),
+  morse: encodeMorse,
+  rot13,
 };

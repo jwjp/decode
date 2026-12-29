@@ -95,6 +95,29 @@ test('compressed text is decoded in one go', async ({ page }) => {
   await expect(output(page)).toHaveText('%ED%95%9C');
 });
 
+test('text can be seen in every format at once', async ({ page }) => {
+  const rows = page.locator('#gallery li');
+  await input(page).fill('Hi');
+  await expect(page.locator('#gallery')).toBeHidden();
+  await page.goto('encode/');
+  await expect(page.locator('#gallery')).toBeHidden();
+  await input(page).fill('Hi 👋');
+  await expect(rows).toHaveCount(await page.locator('.format-card').count());
+  await expect(rows.filter({ hasText: 'Base64' }).locator('code')).toHaveText('SGkg8J+Riw==');
+  await expect(rows.filter({ hasText: 'Morse' })).toContainText('cannot be written');
+  await input(page).fill('Hi');
+  await expect(rows.filter({ hasText: 'Morse' }).locator('code')).toHaveText('.... ..');
+  await rows.filter({ hasText: 'ROT13' }).locator('.gallery-name').click();
+  await expect(output(page)).toHaveText('Uv');
+  await expect(page).toHaveURL(/\/rot13\/encode\/$/);
+  await input(page).fill('a'.repeat(2001));
+  await expect(rows.first()).toBeHidden();
+  await expect(page.locator('#gallery-note')).toContainText('2000');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await input(page).fill('안녕'.repeat(200));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('changing an option updates every step', async ({ page }) => {
   const steps = page.locator('#steps button');
   await input(page).fill('a%2Bb%252Bc+d');
@@ -196,7 +219,8 @@ test('HTML decoding keeps CR characters', async ({ page }) => {
 test('only the start of long text is shown, but all of it is saved', async ({ page }) => {
   await format(page, 'base64').click();
   await input(page).fill(Buffer.from('😀'.repeat(150_000)).toString('base64'));
-  await expect(output(page)).toContainText('Only the beginning is shown');
+  // Laying out this much text takes Firefox seconds on a busy computer.
+  await expect(output(page)).toContainText('Only the beginning is shown', { timeout: 15_000 });
   await expect(page.locator('#output-count')).toHaveText('150000 characters');
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save-button').click()]);
   expect(await readFile(await download.path(), 'utf8')).toBe('😀'.repeat(150_000));
@@ -412,7 +436,7 @@ test('the address follows the format and language but never the text', async ({ 
 test('every page in the sitemap exists', async ({ request, baseURL }) => {
   const sitemap = await (await request.get('sitemap.xml')).text();
   const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
-  expect(paths).toHaveLength(46);
+  expect(paths).toHaveLength(62);
   for (const path of paths) {
     const html = await (await request.get(new URL(path, baseURL).href)).text();
     expect(html).toContain(`rel="canonical" href="https://jiwon.io${path}"`);

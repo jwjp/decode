@@ -50,6 +50,26 @@ export const formats = [
     ko: { name: 'Punycode', description: 'xn--으로 시작하는 도메인을 한글 같은 원래 문자로 바꿉니다.', sample: 'https://xn--bj0bj06e.kr/', placeholder: 'xn--bj0bj06e.kr' },
   },
   {
+    id: 'base58', code: '58',
+    en: { name: 'Base58', description: 'Decode Base58, which cryptocurrency addresses use. Up to 10,000 characters.', sample: '72k1xXWG59wUsYv7h2', placeholder: '72k1xXWG59wUsYv7h2' },
+    ko: { name: 'Base58', description: '암호화폐 주소에 쓰는 Base58을 변환합니다. 10,000자까지 가능합니다.', sample: '7ctx5TEDPjCZrGmb6aW2F', placeholder: '72k1xXWG59wUsYv7h2' },
+  },
+  {
+    id: 'ascii85', code: '85',
+    en: { name: 'Ascii85', description: 'Decode Ascii85, which PDF and PostScript files use. The <~ and ~> are optional.', sample: '<~87cURD_*#TDfTZ)+T~>', placeholder: '<~87cURD_*#TDfTZ)+T~>' },
+    ko: { name: 'Ascii85', description: 'PDF와 PostScript 파일에 쓰는 Ascii85를 변환합니다. <~와 ~>는 없어도 됩니다.', sample: '<~m$3CmKpD%jR-]L9m$a.~>', placeholder: '<~87cURD_*#TDfTZ)+T~>' },
+  },
+  {
+    id: 'morse', code: '·−',
+    en: { name: 'Morse code', description: 'Put a space between letters and / between words.', sample: '.... . .-.. .-.. --- / .-- --- .-. .-.. -..', placeholder: '... --- ...' },
+    ko: { name: '모스 부호', description: '글자 사이는 공백, 단어 사이는 /로 구분합니다. 한글 모스 부호는 옵션을 켜세요. 된소리와 받침은 구분되지 않을 수 있습니다.', sample: '.... . .-.. .-.. --- / .-- --- .-. .-.. -..', placeholder: '... --- ...' },
+  },
+  {
+    id: 'rot13', code: '13',
+    en: { name: 'ROT13', description: 'Move each English letter 13 places. Other characters stay the same.', sample: 'Uryyb, jbeyq!', placeholder: 'Uryyb, jbeyq!' },
+    ko: { name: 'ROT13', description: '영문자를 13자리씩 옮깁니다. 한글과 다른 문자는 그대로 둡니다.', sample: 'Uryyb, jbeyq!', placeholder: 'Uryyb, jbeyq!' },
+  },
+  {
     id: 'jwt', code: 'JWT',
     en: { name: 'JWT / token', description: 'Show the header and payload of a 3-part JWT, or the first JSON object of a 2-part token.', sample: 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkphbmUgRG9lIn0.', placeholder: 'header.payload.signature or payload.signature' },
     ko: { name: 'JWT / 토큰', description: '3부분 JWT의 Header와 Payload, 또는 2부분 토큰의 첫 JSON을 표시합니다.', sample: 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkphbmUgRG9lIn0.', placeholder: 'header.payload.signature 또는 payload.signature' },
@@ -97,6 +117,22 @@ export const encodeFormats = {
     en: { description: 'Convert a domain name, address, or URL. Only the domain changes.', sample: 'https://bücher.example/', placeholder: 'bücher.example' },
     ko: { description: '도메인, 이메일 주소, URL을 넣으세요. 도메인 부분만 바뀝니다.', sample: 'https://한글.kr/', placeholder: '한글.kr' },
   },
+  base58: {
+    en: { description: 'Encode UTF-8 text or a small file as Base58, without a checksum.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+    ko: { description: 'UTF-8 텍스트나 작은 파일을 Base58로 인코딩합니다. 체크섬은 붙이지 않습니다.', sample: '안녕하세요', placeholder: '안녕하세요' },
+  },
+  ascii85: {
+    en: { description: 'Encode UTF-8 text or a file as Ascii85.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+    ko: { description: 'UTF-8 텍스트나 파일을 Ascii85로 인코딩합니다.', sample: '안녕하세요', placeholder: '안녕하세요' },
+  },
+  morse: {
+    en: { description: 'Write English or Korean letters, digits, and common symbols as Morse code.', sample: 'Hello world', placeholder: 'Hello world' },
+    ko: { description: '한글, 영문자, 숫자, 자주 쓰는 기호를 모스 부호로 바꿉니다.', sample: '안녕 세계', placeholder: '안녕 세계' },
+  },
+  rot13: {
+    en: { description: 'Move each English letter 13 places. Doing it twice gives the original text.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+    ko: { description: '영문자를 13자리씩 옮깁니다. 두 번 하면 원래 텍스트가 됩니다.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+  },
 };
 
 export const modeCopy = {
@@ -128,7 +164,8 @@ export const copy = {
     claims: { iat: 'Issued', nbf: 'Valid from', exp: 'Expires' },
     claimStates: { expired: 'Expired', valid: 'Not expired', notYetValid: 'Not valid yet', milliseconds: 'Looks like milliseconds. JWT times must be in seconds.', invalid: 'Not a number, so it cannot be read as a time.' },
     unsigned: 'Unsigned token (alg: none). Anyone can change its contents.', emptySignature: 'The signature is empty.',
-    suggestion: 'Looks like', decodeAll: (count) => (count === 1 ? 'Decode and decompress' : `Decode all ${count} steps`), stepsLabel: 'Decoding steps', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', spaceAsPlus: 'Write spaces as +', urlSafe: 'Base64URL (no padding)', surrogatePairs: 'JSON and Java style (\\uD83D\\uDC4B)', separateBytes: 'Spaces between bytes', emailHeader: 'For an email subject', prettyJson: 'Format JSON',
+    suggestion: 'Looks like', decodeAll: (count) => (count === 1 ? 'Decode and decompress' : `Decode all ${count} steps`), stepsLabel: 'Decoding steps', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', spaceAsPlus: 'Write spaces as +', urlSafe: 'Base64URL (no padding)', surrogatePairs: 'JSON and Java style (\\uD83D\\uDC4B)', separateBytes: 'Spaces between bytes', emailHeader: 'For an email subject', prettyJson: 'Format JSON', koreanMorse: 'Korean Morse code',
+    gallery: 'See it in every format', galleryNote: 'Choose a name to work with that format.', galleryTooLong: (limit) => `Shown for text of up to ${limit} characters.`, galleryUnavailable: 'This text cannot be written in this format.',
     decompress: (name) => `Decompress ${name}`, decompressed: (name) => `Decompressed ${name}`,
     verify: 'Check the signature', verifyKey: 'Secret, PEM public key, or JWK', verifyBase64: 'The secret is Base64', verifyNote: 'The key stays in this page and is not saved.',
     verifyStates: { match: 'The signature matches this key.', mismatch: 'The signature does not match this key.' }, converting: 'Converting…',
@@ -143,6 +180,11 @@ export const copy = {
     errors: {
       invalidBase64: 'Enter valid Base64 or Base64URL text.',
       invalidBase32: 'Enter valid Base32 text: letters A to Z and digits 2 to 7.',
+      invalidBase58: 'Enter valid Base58 text. It never has 0, O, I, or l.',
+      base58TooLong: 'Base58 works here with up to 10,000 characters or bytes.',
+      invalidAscii85: 'Enter valid Ascii85 text.',
+      invalidMorse: 'Enter Morse code with a space between letters. Example: ... --- ...',
+      noMorseCode: 'This text has a character that Morse code does not have.',
       invalidUrl: 'Invalid URL encoding. Check the hex digits after each % sign.',
       invalidUnicodeEscape: 'Check the Unicode escape format. Example: \\u0041 or \\u{1F600}',
       invalidCodePoint: 'Invalid Unicode code point.',
@@ -164,7 +206,7 @@ export const copy = {
       unsupportedAlgorithm: 'This browser cannot check this kind of signature.',
       fileTooLarge: 'This file is over 20 MB.',
       fileUnreadable: 'Could not read this file.',
-      fileNotText: 'This file is not UTF-8 text. Base64, Base32, Hex, and Binary encoding can read any file.',
+      fileNotText: 'This file is not UTF-8 text. Base64, Base32, Ascii85, Hex, and Binary encoding can read any file.',
     },
   },
   ko: {
@@ -182,7 +224,8 @@ export const copy = {
     claims: { iat: '발급', nbf: '사용 시작', exp: '만료' },
     claimStates: { expired: '만료됨', valid: '만료 전', notYetValid: '아직 사용할 수 없음', milliseconds: '밀리초로 보입니다. JWT 시간은 초 단위여야 합니다.', invalid: '숫자가 아니어서 시간으로 읽을 수 없습니다.' },
     unsigned: '서명이 없는 토큰입니다(alg: none). 누구나 내용을 바꿀 수 있습니다.', emptySignature: '서명이 비어 있습니다.',
-    suggestion: '추천 형식', decodeAll: (count) => (count === 1 ? '디코딩하고 압축 풀기' : `${count}단계 모두 풀기`), stepsLabel: '디코딩 단계', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', spaceAsPlus: '공백을 +로 표시', urlSafe: 'Base64URL (= 생략)', surrogatePairs: 'JSON·Java 방식 (\\uD83D\\uDC4B)', separateBytes: '바이트 사이에 공백', emailHeader: '이메일 제목용', prettyJson: 'JSON 정리',
+    suggestion: '추천 형식', decodeAll: (count) => (count === 1 ? '디코딩하고 압축 풀기' : `${count}단계 모두 풀기`), stepsLabel: '디코딩 단계', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', spaceAsPlus: '공백을 +로 표시', urlSafe: 'Base64URL (= 생략)', surrogatePairs: 'JSON·Java 방식 (\\uD83D\\uDC4B)', separateBytes: '바이트 사이에 공백', emailHeader: '이메일 제목용', prettyJson: 'JSON 정리', koreanMorse: '한글 모스 부호',
+    gallery: '모든 형식으로 보기', galleryNote: '이름을 누르면 그 형식으로 바뀝니다.', galleryTooLong: (limit) => `${limit}자 이하의 텍스트만 표시합니다.`, galleryUnavailable: '이 형식으로는 적을 수 없는 텍스트입니다.',
     decompress: (name) => `${name} 압축 풀기`, decompressed: (name) => `${name} 압축 해제 완료`,
     verify: '서명 확인', verifyKey: '비밀 키, PEM 공개 키, JWK', verifyBase64: '비밀 키가 Base64임', verifyNote: '키는 이 페이지 안에서만 쓰고 저장하지 않습니다.',
     verifyStates: { match: '서명이 이 키와 일치합니다.', mismatch: '서명이 이 키와 일치하지 않습니다.' }, converting: '변환 중…',
@@ -197,6 +240,11 @@ export const copy = {
     errors: {
       invalidBase64: '올바른 Base64 형식이 아닙니다.',
       invalidBase32: '올바른 Base32 형식이 아닙니다. A~Z와 2~7만 쓸 수 있습니다.',
+      invalidBase58: '올바른 Base58 형식이 아닙니다. 0, O, I, l은 쓰지 않습니다.',
+      base58TooLong: 'Base58은 10,000자(바이트)까지 변환할 수 있습니다.',
+      invalidAscii85: '올바른 Ascii85 형식이 아닙니다.',
+      invalidMorse: '글자 사이를 공백으로 띄운 모스 부호를 입력하세요. 예: ... --- ...',
+      noMorseCode: '모스 부호에 없는 문자가 들어 있습니다.',
       invalidUrl: '잘못된 URL 인코딩입니다. % 뒤의 16진수 값을 확인하세요.',
       invalidUnicodeEscape: 'Unicode 이스케이프 형식을 확인하세요. 예: \\uD55C 또는 \\u{1F600}',
       invalidCodePoint: '유효하지 않은 Unicode 코드 포인트입니다.',
@@ -218,7 +266,7 @@ export const copy = {
       unsupportedAlgorithm: '이 브라우저에서는 확인할 수 없는 서명 방식입니다.',
       fileTooLarge: '파일이 20MB보다 큽니다.',
       fileUnreadable: '파일을 읽을 수 없습니다.',
-      fileNotText: 'UTF-8 텍스트 파일이 아닙니다. Base64, Base32, Hex, Binary 인코딩은 모든 파일을 읽을 수 있습니다.',
+      fileNotText: 'UTF-8 텍스트 파일이 아닙니다. Base64, Base32, Ascii85, Hex, Binary 인코딩은 모든 파일을 읽을 수 있습니다.',
     },
   },
 };

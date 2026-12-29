@@ -14,7 +14,7 @@ test('page paths can be read back', () => {
 });
 
 test('every page has its own title and description', () => {
-  assert.equal(pages.length, 46);
+  assert.equal(pages.length, 62);
   assert.equal(new Set(pages.map((page) => pageTitle(page))).size, pages.length);
   assert.equal(new Set(pages.map((page) => pageDescription(page))).size, pages.length);
 });

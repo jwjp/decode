@@ -113,6 +113,11 @@ export function renderApp({ page, selected, base }) {
             <p id="verify-note">${t.verifyNote}</p>
           </details>
           <div class="format-help" id="format-help"></div>
+          <section class="gallery" id="gallery" aria-labelledby="gallery-title" hidden>
+            <h2 id="gallery-title">${t.gallery}</h2>
+            <p id="gallery-note"></p>
+            <ul id="gallery-list"></ul>
+          </section>
         </section>
 
         <section class="guide" id="guide">${renderGuide(page, base)}</section>
