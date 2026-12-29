@@ -89,6 +89,17 @@ function joinSyllables(source) {
   return result;
 }
 
+const WORD_GAP = /[/|]|\s{3,}/;
+
+// Dots and dashes are often replaced by similar characters.
+const plainSignals = (input) => input.replace(/[·•∙]/g, '.').replace(/[−–—_]/g, '-');
+
+// Returns the words of the code, each as a list of letters such as ".-".
+export function morseWords(input) {
+  return plainSignals(input).split(/\r?\n/).flatMap((line) => line.split(WORD_GAP))
+    .map((word) => word.split(/\s+/).filter((letter) => /^[.-]+$/.test(letter))).filter(({ length }) => length);
+}
+
 export function decodeMorse(input, { koreanMorse = false } = {}) {
   const codes = koreanMorse ? hangulCodes : latinCodes;
   const decodeWord = (word) => {
@@ -99,9 +110,7 @@ export function decodeMorse(input, { koreanMorse = false } = {}) {
     });
     return koreanMorse ? joinSyllables(decoded) : decoded.join('');
   };
-  // Dots and dashes are often replaced by similar characters.
-  const text = input.replace(/[·•∙]/g, '.').replace(/[−–—_]/g, '-');
-  return text.split(/(\r?\n)/).map((line, index) => (
-    index % 2 ? line : line.split(/[/|]|\s{3,}/).filter((word) => word.trim()).map(decodeWord).join(' ')
+  return plainSignals(input).split(/(\r?\n)/).map((line, index) => (
+    index % 2 ? line : line.split(WORD_GAP).filter((word) => word.trim()).map(decodeWord).join(' ')
   )).join('');
 }

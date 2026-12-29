@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { ascii85ToBytes, bytesToAscii85 } from './ascii85.js';
 import { base58ToBytes, bytesToBase58 } from './base58.js';
 import { decodeAscii85, decodeBase58, rot13 } from './decoders.js';
+import { inspectCharacters } from './characters.js';
+import { copy } from './content.js';
 import { decodeMorse, encodeMorse } from './morse.js';
+import { morseSignals } from './morse-sound.js';
 
 test('Base58 and Ascii85 match other implementations', () => {
   // Made with Python: base64.a85encode, and integer arithmetic for Base58.
@@ -54,4 +57,42 @@ test('Korean Morse code', () => {
 test('ROT13 is its own inverse', () => {
   assert.equal(rot13('Hello, Zoo 한글!'), 'Uryyb, Mbb 한글!');
   assert.equal(rot13(rot13('AZaz[`{@')), 'AZaz[`{@');
+});
+
+test('Morse sound follows the standard timing', () => {
+  // Signals of a letter are 1 apart, letters 3, and words 7.
+  const times = (code) => morseSignals(code).map(({ start, length }) => [start, length]);
+  assert.deepEqual(times('.- . / -'), [[0, 1], [2, 3], [8, 1], [16, 3]]);
+  assert.deepEqual(times('·−\n.'), [[0, 1], [2, 3], [12, 1]]);
+  assert.equal(times('. '.repeat(6000)).length, 5000);
+});
+
+test('characters are split into code points and bytes', () => {
+  const { characters, hidden, more } = inspectCharacters('한👨‍👩‍👧\r\n👍🏽');
+  assert.deepEqual(characters.map(({ text }) => text), ['한', '👨‍👩‍👧', '\r\n', '👍🏽']);
+  assert.deepEqual([characters[0].parts[0].code, characters[0].parts[0].bytes], ['U+D55C', 'ED 95 9C']);
+  assert.deepEqual(characters[1].parts.map(({ code }) => code), ['U+1F468', 'U+200D', 'U+1F469', 'U+200D', 'U+1F467']);
+  assert.equal(characters[3].parts[1].name, 'skinTone');
+  assert.deepEqual([hidden, more], [0, false]);
+  // Decomposed Hangul looks like one character.
+  assert.equal(inspectCharacters('한'.normalize('NFD')).characters[0].parts.length, 3);
+});
+
+test('characters that cannot be seen are counted and named', () => {
+  const samples = '\u200b\u00a0\u2060\ufeff\u202e\u3164\u3000\u0007\u2003\u00ad\u200e\ud800';
+  const { characters, hidden } = inspectCharacters(`a b${samples}`);
+  assert.equal(hidden, samples.length);
+  for (const { parts } of characters) for (const { name } of parts) {
+    if (name) for (const language of ['en', 'ko']) assert.ok(copy[language].characterNames[name], name);
+  }
+  assert.equal(characters.at(-1).parts[0].bytes, '');
+});
+
+test('only the start of long text is split', () => {
+  assert.deepEqual([inspectCharacters('a'.repeat(201)).characters.length, inspectCharacters('a'.repeat(201)).more], [200, true]);
+  assert.equal(inspectCharacters('a'.repeat(200)).more, false);
+  const stacked = inspectCharacters(`a${'\u0301'.repeat(100_000)}`);
+  assert.ok(stacked.more && stacked.characters[0].parts.length <= 2000);
+  const emoji = inspectCharacters(`a${'👨‍👩‍👧'.repeat(1000)}`);
+  assert.ok(emoji.characters.every(({ parts }) => parts.every(({ name }) => name !== 'halfPair')));
 });

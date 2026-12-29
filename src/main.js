@@ -6,10 +6,12 @@ import { charsets, decoders, decodeText, parseToken } from './decoders.js';
 import { decompress } from './decompress.js';
 import { detectFormats } from './detect.js';
 import { byteEncoders, bytesToHex, encoders } from './encoders.js';
+import { createCharacterView } from './character-view.js';
 import { createGallery } from './gallery.js';
 import { formatJson, isJsonDocument } from './json.js';
 import { inspectJwt } from './jwt.js';
 import { canVerify, verifyJwt } from './jwt-verify.js';
+import { canPlayMorse, playMorse } from './morse-sound.js';
 import { initialOptions, isOptionShown, optionControls } from './options.js';
 import { pageDescription, pageIntro, pagePath, pageTitle, parsePath } from './pages.js';
 import { createResultView, setDotStatus } from './result-view.js';
@@ -49,6 +51,8 @@ let currentStep = 0;
 let pendingUpdate;
 // Goes up with every new result, so that slower work on an old one is dropped.
 let resultVersion = 0;
+// Stops the Morse code that is playing. Null when nothing plays.
+let stopSound = null;
 // The key for checking a JWT. It is kept only in memory.
 const verification = { key: '', secretIsBase64: false };
 // Receives files dropped anywhere on the page. render() replaces it.
@@ -148,6 +152,8 @@ function saveResult() {
 // Draws the whole page. This runs once at the start and again when the language or mode changes.
 function render() {
   clearTimeout(pendingUpdate);
+  stopSound?.();
+  const charactersOpen = app.querySelector('#characters')?.open;
   const t = copy[language];
   const m = modeCopy[language][mode];
   app.innerHTML = renderApp({ page: currentPage(), selected, base: BASE });
@@ -164,6 +170,9 @@ function render() {
     input.focus();
   });
   const allStepsButton = $('#all-steps-button');
+  const showCharacters = createCharacterView($('#characters'), t);
+  $('#characters').open = Boolean(charactersOpen);
+  const soundButton = $('#sound-button');
   const decompressButton = $('#decompress-button');
   const suggestions = $('#suggestions');
   const fileInput = $('#file-input');
@@ -301,6 +310,27 @@ function render() {
     setCopyLabel(t.copy, '⧉');
     decompressButton.hidden = !binary?.type?.compression;
     if (!decompressButton.hidden) decompressButton.textContent = t.decompress(binary.type.name);
+    updateSoundButton();
+    // Decoded text may hide characters that cause trouble elsewhere.
+    showCharacters(mode === 'encode' ? inputValue : binary ? '' : decoded);
+  }
+
+  function updateSoundButton() {
+    stopSound?.();
+    soundButton.hidden = selected !== 'morse' || !decoded || !canPlayMorse();
+    soundButton.textContent = t.playSound;
+  }
+
+  function toggleSound() {
+    if (stopSound) {
+      stopSound();
+      return;
+    }
+    soundButton.textContent = t.stopSound;
+    stopSound = playMorse(mode === 'encode' ? decoded : inputValue, () => {
+      stopSound = null;
+      soundButton.textContent = t.playSound;
+    });
   }
 
   async function decompressResult({ focus = true } = {}) {
@@ -378,6 +408,8 @@ function render() {
     useResultButton.disabled = true;
     saveButton.disabled = true;
     decompressButton.hidden = true;
+    updateSoundButton();
+    soundButton.hidden = true;
     // Drops work on the result of the earlier input.
     resultVersion += 1;
     view.setStatus('', t.converting);
@@ -484,6 +516,7 @@ function render() {
     verification.secretIsBase64 = event.target.checked;
     updateVerification();
   });
+  soundButton.addEventListener('click', toggleSound);
   decompressButton.addEventListener('click', () => decompressResult());
   saveButton.addEventListener('click', saveResult);
   useResultButton.addEventListener('click', () => setInput(decoded));
