@@ -1,4 +1,6 @@
-import { decodeBase64, decodeBinary, decodeHex, decodeJsonString, decodeJwt, decodeUnicode, decodeUrl } from './decoders.js';
+import {
+  decodeBase64, decodeBinary, decodeHex, decodeJsonString, decodeJwt, decodePunycode, decodeQuotedPrintable, decodeUnicode, decodeUrl,
+} from './decoders.js';
 
 // Start of the Base64 form of PNG, JPEG, GIF, PDF, ZIP, and gzip files.
 const FILE_SIGNATURE = /^(?:iVBORw0KGgo|\/9j\/|R0lGOD|JVBERi0|UEsDB|H4sI)/;
@@ -37,6 +39,15 @@ const rules = {
   },
   unicode(text) {
     return /\\(?:u[0-9a-f{]|x[0-9a-f])|%u[0-9a-f]{4}|\bU\+[0-9a-f]{4}/i.test(text) && decodesToText(decodeUnicode, text) ? 90 : 0;
+  },
+  'quoted-printable'(text) {
+    if (/=\?[^?\s]+\?[bq]\?[^?\s]*\?=/i.test(text)) return decodesToText(decodeQuotedPrintable, text) ? 96 : 0;
+    // Addresses and code also have = before letters and digits, so look for =3D or two escapes in a row.
+    if (!/=3D|=[89A-F][0-9A-F]=[0-9A-F]{2}/.test(text)) return 0;
+    return decodesToText(decodeQuotedPrintable, text) ? 88 : 70;
+  },
+  punycode(text) {
+    return /(?<![a-z0-9-])xn--[a-z0-9]/i.test(text) && decodesToText(decodePunycode, text) ? 87 : 0;
   },
   html(text) {
     return /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(text) ? 85 : 0;

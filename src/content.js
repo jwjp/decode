@@ -35,6 +35,16 @@ export const formats = [
     ko: { name: 'JSON 문자열', description: 'JSON 문자열의 이스케이프를 해석합니다.', sample: '"Hello\\n\\uC548\\uB155"', placeholder: '"Hello\\nworld"' },
   },
   {
+    id: 'quoted-printable', code: '=?',
+    en: { name: 'Email text', description: 'Decode quoted-printable email bodies and =?UTF-8?B?…?= subjects. Encoded subjects name their own text encoding.', sample: '=?UTF-8?Q?Caf=C3=A9_menu?=', placeholder: '=?UTF-8?Q?Caf=C3=A9_menu?= or Caf=C3=A9' },
+    ko: { name: '이메일 문자', description: 'Quoted-printable 본문과 =?UTF-8?B?…?= 형식의 제목을 읽습니다. 제목은 안에 적힌 문자 인코딩으로 읽습니다.', sample: '=?EUC-KR?B?yLjAxyC+yLO7?=', placeholder: '=?UTF-8?B?7ZWc6riA?= 또는 =ED=95=9C' },
+  },
+  {
+    id: 'punycode', code: 'xn-',
+    en: { name: 'Punycode', description: 'Show internationalized domain names that start with xn-- as they are read.', sample: 'https://xn--bcher-kva.example/', placeholder: 'xn--bcher-kva.example' },
+    ko: { name: 'Punycode', description: 'xn--으로 시작하는 도메인을 한글 같은 원래 문자로 바꿉니다.', sample: 'https://xn--bj0bj06e.kr/', placeholder: 'xn--bj0bj06e.kr' },
+  },
+  {
     id: 'jwt', code: 'JWT',
     en: { name: 'JWT / token', description: 'Show the header and payload of a 3-part JWT, or the first JSON object of a 2-part token.', sample: 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkphbmUgRG9lIn0.', placeholder: 'header.payload.signature or payload.signature' },
     ko: { name: 'JWT / 토큰', description: '3부분 JWT의 Header와 Payload, 또는 2부분 토큰의 첫 JSON을 표시합니다.', sample: 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkphbmUgRG9lIn0.', placeholder: 'header.payload.signature 또는 payload.signature' },
@@ -70,6 +80,14 @@ export const encodeFormats = {
     en: { description: 'Quote and escape text as a JSON string.', sample: 'Hello\nworld', placeholder: 'Hello\nworld' },
     ko: { description: '텍스트에 따옴표와 이스케이프를 더해 JSON 문자열로 만듭니다.', sample: '안녕\n세계', placeholder: '안녕\n세계' },
   },
+  'quoted-printable': {
+    en: { description: 'Encode UTF-8 text as a quoted-printable email body, or as an email subject.', sample: 'Café menu', placeholder: 'Café menu' },
+    ko: { description: 'UTF-8 텍스트를 Quoted-printable 이메일 본문이나 이메일 제목 형식으로 바꿉니다.', sample: '회의 안내', placeholder: '회의 안내' },
+  },
+  punycode: {
+    en: { description: 'Convert a domain name, address, or URL. Only the domain changes.', sample: 'https://bücher.example/', placeholder: 'bücher.example' },
+    ko: { description: '도메인, 이메일 주소, URL을 넣으세요. 도메인 부분만 바뀝니다.', sample: 'https://한글.kr/', placeholder: '한글.kr' },
+  },
 };
 
 export const modeCopy = {
@@ -101,7 +119,7 @@ export const copy = {
     claims: { iat: 'Issued', nbf: 'Valid from', exp: 'Expires' },
     claimStates: { expired: 'Expired', valid: 'Not expired', notYetValid: 'Not valid yet', milliseconds: 'Looks like milliseconds. JWT times must be in seconds.', invalid: 'Not a number, so it cannot be read as a time.' },
     unsigned: 'Unsigned token (alg: none). Anyone can change its contents.', emptySignature: 'The signature is empty.',
-    suggestion: 'Looks like', decodeAll: (count) => `Decode all ${count} steps`, stepsLabel: 'Decoding steps', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', spaceAsPlus: 'Write spaces as +', urlSafe: 'Base64URL (no padding)', converting: 'Converting…',
+    suggestion: 'Looks like', decodeAll: (count) => `Decode all ${count} steps`, stepsLabel: 'Decoding steps', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', spaceAsPlus: 'Write spaces as +', urlSafe: 'Base64URL (no padding)', surrogatePairs: 'JSON and Java style (\\uD83D\\uDC4B)', separateBytes: 'Spaces between bytes', emailHeader: 'For an email subject', converting: 'Converting…',
     bomNote: 'starts with a BOM (U+FEFF)', charset: 'Text encoding', save: 'Save',
     bytesShown: (charset) => `Not ${charset} text. Showing the bytes as hex.`,
     bytesTruncated: (shown, total) => `… first ${shown} of ${total} bytes shown. Copy and Save include everything.`,
@@ -119,6 +137,9 @@ export const copy = {
       invalidHex: 'Enter hex in pairs of digits. Example: 48 65 6C',
       invalidBinary: 'Enter binary in groups of 8 bits. Example: 01001000 01101001',
       invalidJsonString: 'Enter a valid quoted JSON string. Example: "Hello\\nworld"',
+      unknownCharset: 'This email text names a text encoding that the browser cannot read.',
+      invalidPunycode: 'This is not a valid xn-- domain name.',
+      invalidDomain: 'Enter a domain name, email address, or URL on each line.',
       invalidTokenParts: 'Enter a token with 2 or 3 dot-separated parts.',
       invalidTokenJson: 'Could not read the JSON part of this token.',
       fileTooLarge: 'This file is over 20 MB.',
@@ -141,7 +162,7 @@ export const copy = {
     claims: { iat: '발급', nbf: '사용 시작', exp: '만료' },
     claimStates: { expired: '만료됨', valid: '만료 전', notYetValid: '아직 사용할 수 없음', milliseconds: '밀리초로 보입니다. JWT 시간은 초 단위여야 합니다.', invalid: '숫자가 아니어서 시간으로 읽을 수 없습니다.' },
     unsigned: '서명이 없는 토큰입니다(alg: none). 누구나 내용을 바꿀 수 있습니다.', emptySignature: '서명이 비어 있습니다.',
-    suggestion: '추천 형식', decodeAll: (count) => `${count}단계 모두 풀기`, stepsLabel: '디코딩 단계', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', spaceAsPlus: '공백을 +로 표시', urlSafe: 'Base64URL (= 생략)', converting: '변환 중…',
+    suggestion: '추천 형식', decodeAll: (count) => `${count}단계 모두 풀기`, stepsLabel: '디코딩 단계', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', spaceAsPlus: '공백을 +로 표시', urlSafe: 'Base64URL (= 생략)', surrogatePairs: 'JSON·Java 방식 (\\uD83D\\uDC4B)', separateBytes: '바이트 사이에 공백', emailHeader: '이메일 제목용', converting: '변환 중…',
     bomNote: '맨 앞에 BOM(U+FEFF) 있음', charset: '문자 인코딩', save: '저장',
     bytesShown: (charset) => `${charset} 텍스트가 아니어서 바이트를 Hex로 표시합니다.`,
     bytesTruncated: (shown, total) => `… 전체 ${total}바이트 중 처음 ${shown}바이트만 표시합니다. 복사와 저장에는 전체가 포함됩니다.`,
@@ -159,6 +180,9 @@ export const copy = {
       invalidHex: '16진수는 두 자리씩 입력하세요. 예: ED 95 9C',
       invalidBinary: '2진수는 8비트씩 입력하세요. 예: 01001000 01101001',
       invalidJsonString: '따옴표를 포함한 올바른 JSON 문자열을 입력하세요. 예: "Hello\\nworld"',
+      unknownCharset: '브라우저가 읽을 수 없는 문자 인코딩으로 적힌 이메일 문자입니다.',
+      invalidPunycode: '올바른 xn-- 도메인이 아닙니다.',
+      invalidDomain: '한 줄에 도메인, 이메일 주소, URL을 하나씩 입력하세요.',
       invalidTokenParts: '점으로 구분된 2부분 또는 3부분 토큰을 입력하세요.',
       invalidTokenJson: '토큰의 JSON 부분을 읽을 수 없습니다.',
       fileTooLarge: '파일이 20MB보다 큽니다.',

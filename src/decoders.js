@@ -1,4 +1,6 @@
-// Text encodings that the byte-based formats (URL, Base64, Hex, and Binary) can be read as.
+import { decodeLabel } from './punycode.js';
+
+// Text encodings that the byte-based formats, such as URL and Base64, can be read as.
 export const charsets = ['utf-8', 'euc-kr', 'shift_jis', 'gb18030', 'big5', 'utf-16le', 'windows-1252'];
 
 function decodeError(code, details) {
@@ -38,22 +40,28 @@ export function decodeUrl(input, { plusAsSpace = true, charset = 'utf-8' } = {})
   const escaped = (plusAsSpace ? input.replace(/\+/g, ' ') : input).replace(/%(?![0-9a-z])/gi, '%25');
   if (/%(?![0-9a-f]{2})/i.test(escaped)) throw decodeError('invalidUrl');
 
+  return decodeEscapes(escaped, '%', charset);
+}
+
+// Every marker (% or =) in the text must be followed by two hex digits.
+function decodeEscapes(text, marker, charset = 'utf-8') {
   try {
-    if (charset === 'utf-8') return decodeURIComponent(escaped);
+    if (charset === 'utf-8') return decodeText(escapedBytes(text, marker));
     // Characters that are already readable stay as they are. ASCII is included with the escapes
     // because the second byte of a character can be an unescaped letter, as in "%8CA".
-    return escaped.replace(/[\x00-\x7f]+/g, (run) => decodeText(percentDecodeBytes(run), charset));
+    return text.replace(/[\x00-\x7f]+/g, (run) => decodeText(escapedBytes(run, marker), charset));
   } catch {
-    return decodeText(percentDecodeBytes(escaped), charset);
+    return decodeText(escapedBytes(text, marker), charset);
   }
 }
 
-function percentDecodeBytes(input) {
+function escapedBytes(input, marker) {
+  const markerByte = marker.charCodeAt(0);
   const source = new TextEncoder().encode(input);
   const bytes = new Uint8Array(source.length);
   let length = 0;
   for (let index = 0; index < source.length; index += 1) {
-    if (source[index] === 0x25) {
+    if (source[index] === markerByte) {
       bytes[length++] = Number.parseInt(String.fromCharCode(source[index + 1], source[index + 2]), 16);
       index += 2;
     } else {
@@ -242,6 +250,74 @@ export function decodeJwt(input) {
   return parseToken(input).sections.map(({ text }) => text).join('\n\n');
 }
 
+// An encoded word of an email header, such as =?UTF-8?B?7ZWc?=. A language may follow the charset after *.
+const ENCODED_WORD = /=\?([^?*\s]+)(?:\*[^?\s]*)?\?([bq])\?([^?\s]*)\?=/gi;
+
+function charsetLabel(label) {
+  try {
+    return new TextDecoder(label).encoding;
+  } catch {
+    throw decodeError('unknownCharset');
+  }
+}
+
+function joinBytes(parts) {
+  const bytes = new Uint8Array(parts.reduce((total, { length }) => total + length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.length;
+  }
+  return bytes;
+}
+
+function decodeEncodedWords(input) {
+  let result = '';
+  let end = 0;
+  // Words next to each other in the same charset. A character may be split between them.
+  let run = null;
+  const flush = () => {
+    if (run) result += decodeText(joinBytes(run.parts), run.charset);
+    run = null;
+  };
+  for (const match of input.matchAll(ENCODED_WORD)) {
+    const between = input.slice(end, match.index);
+    const charset = charsetLabel(match[1]);
+    // White space between two words only separates them, so it is not part of the text.
+    const adjacent = run && !between.trim();
+    if (!adjacent || run.charset !== charset) flush();
+    if (!adjacent) result += between;
+    run ??= { charset, parts: [] };
+    run.parts.push(match[2].toLowerCase() === 'b'
+      ? (match[3] ? decodeBase64Bytes(match[3]) : new Uint8Array())
+      : escapedBytes(keepPlainEquals(match[3].replace(/_/g, ' ')), '='));
+    end = match.index + match[0].length;
+  }
+  flush();
+  return result + input.slice(end);
+}
+
+// An = that does not start an escape is kept as it is, which RFC 2045 recommends.
+function keepPlainEquals(input) {
+  return input.replace(/=(?![0-9a-f]{2})/gi, '=3D');
+}
+
+// Reads an email body, or the encoded words if the text has any. Those name their own charset.
+export function decodeQuotedPrintable(input, { charset } = {}) {
+  if (input.search(ENCODED_WORD) !== -1) return decodeEncodedWords(input);
+  // An = at the end of a line means that the line goes on.
+  return decodeEscapes(keepPlainEquals(input.replace(/=[ \t]*(?:\r?\n|$)/g, '')), '=', charset);
+}
+
+// Decodes the xn-- labels anywhere in the text, so whole addresses work too.
+export function decodePunycode(input) {
+  return input.replace(/(?<![a-z0-9-])xn--([a-z0-9-]*)/gi, (_, label) => {
+    const decoded = decodeLabel(label);
+    if (decoded === null) throw decodeError('invalidPunycode');
+    return decoded;
+  });
+}
+
 export function decodeHtml(input) {
   const element = document.createElement('textarea');
   // The parser and textarea.value both turn CR into LF, so CR is passed as an entity and read with textContent.
@@ -257,5 +333,7 @@ export const decoders = {
   hex: decodeHex,
   binary: decodeBinary,
   json: decodeJsonString,
+  'quoted-printable': decodeQuotedPrintable,
+  punycode: decodePunycode,
   jwt: decodeJwt,
 };

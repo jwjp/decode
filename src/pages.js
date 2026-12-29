@@ -205,6 +205,46 @@ export const guides = {
       result: 'Hello\n안녕',
     },
   },
+  'quoted-printable': {
+    en: {
+      intro: 'Decode quoted-printable email text and encoded subjects such as =?UTF-8?B?…?=, in your browser.',
+      title: 'Why does email text look like =C3=A9?',
+      paragraphs: [
+        'Email was designed for plain ASCII. Quoted-printable writes every other byte as = and two hex digits, and ends a line with = when the line goes on.',
+        'Subjects and names use encoded words such as =?UTF-8?Q?…?= or =?UTF-8?B?…?=. Paste either the encoded headers or the body from "Show original" in your mail program. If the body is not UTF-8, choose another text encoding.',
+      ],
+      result: 'Café menu',
+    },
+    ko: {
+      intro: 'Quoted-printable 이메일 본문과 =?UTF-8?B?…?= 형식의 제목을 읽을 수 있는 글자로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: '이메일 원문은 왜 =ED=95=9C처럼 보이나요?',
+      paragraphs: [
+        '이메일은 원래 ASCII만 보낼 수 있었습니다. Quoted-printable은 나머지 바이트를 =와 16진수 두 자리로 적고, 줄이 이어지면 줄 끝에 =를 붙입니다.',
+        '제목과 이름은 =?UTF-8?B?…?=나 =?EUC-KR?B?…?=처럼 문자 인코딩 이름을 함께 적습니다. 메일 프로그램의 "원문 보기"에서 헤더나 본문을 복사해 붙여넣으세요. 본문이 UTF-8이 아니면 문자 인코딩을 EUC-KR로 바꿔 보세요.',
+      ],
+      result: '회의 안내',
+    },
+  },
+  punycode: {
+    en: {
+      intro: 'Read xn-- domain names, or convert an international domain name to Punycode, in your browser.',
+      title: 'What does xn-- mean in a domain name?',
+      paragraphs: [
+        'The domain name system uses only ASCII letters, digits, and hyphens. Names with other characters are stored in a form called Punycode, which starts with xn--.',
+        'You can paste a whole URL or email address. Letters from different alphabets can look the same, so an address that reads like a well-known site may still be a different one.',
+      ],
+      result: 'https://bücher.example/',
+    },
+    ko: {
+      intro: 'xn--으로 시작하는 도메인을 읽거나, 한글 도메인을 Punycode로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: '도메인의 xn--은 무엇인가요?',
+      paragraphs: [
+        '도메인에는 영문자, 숫자, 하이픈만 저장할 수 있습니다. 그래서 한글 도메인은 xn--으로 시작하는 Punycode로 바꿔서 저장합니다. 서버 설정이나 인증서에 이 이름을 씁니다.',
+        'URL이나 이메일 주소를 그대로 붙여넣어도 됩니다. 다른 문자인데 모양이 같은 글자도 있으므로, 유명한 사이트처럼 읽히는 주소라도 다른 사이트일 수 있습니다.',
+      ],
+      result: 'https://한글.kr/',
+    },
+  },
   jwt: {
     en: {
       intro: 'Read the header, payload, and expiry time of a JWT in your browser, without sending the token anywhere.',

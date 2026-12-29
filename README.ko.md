@@ -11,12 +11,14 @@
 | 형식 | 디코딩 예시 | 인코딩 지원 |
 | --- | --- | --- |
 | URL | `%ED%95%9C+%EA%B8%80` | 퍼센트 인코딩, 공백은 `+`나 `%20`으로 표시. 디코딩할 때 `+`를 공백으로 바꿀지 선택 가능 |
-| Unicode | `\uD55C\uAE00` | 비 ASCII 문자, 제어 문자, 역슬래시를 이스케이프 |
+| Unicode | `\uD55C\uAE00` | 비 ASCII 문자, 제어 문자, 역슬래시를 이스케이프. 이모지는 `\u{1F44B}`나 JSON·Java 방식으로 표시 |
 | Base64 | `7ZWc6riA` | UTF-8 텍스트를 Base64나 Base64URL로 변환 |
 | HTML 엔티티 | `&lt;div&gt;` | `&`, `<`, `>`, 따옴표, 작은따옴표 이스케이프 |
-| Hex | `48 65 6C 6C 6F` | UTF-8 바이트를 16진수로 변환 |
-| Binary | `01001000 01101001` | UTF-8 바이트를 8비트 이진수로 변환 |
+| Hex | `48 65 6C 6C 6F` | UTF-8 바이트를 16진수로 변환, 공백 표시 여부 선택 가능 |
+| Binary | `01001000 01101001` | UTF-8 바이트를 8비트 이진수로 변환, 공백 표시 여부 선택 가능 |
 | JSON 문자열 | `"Hello\nworld"` | 텍스트를 JSON 문자열로 이스케이프 |
+| 이메일 문자 | `=?UTF-8?B?7ZWc6riA?=`, `=ED=95=9C` | Quoted-printable 본문이나 제목용 인코딩으로 변환 |
+| Punycode | `https://xn--bj0bj06e.kr/` | 도메인, 이메일 주소, URL의 도메인 부분을 변환 |
 | JWT / 토큰 | `header.payload.signature`, `payload.signature` | 디코딩 전용. 3부분 JWT는 Header와 Payload, 2부분 토큰은 첫 JSON 표시. 서명은 검증하지 않음. |
 
 흔히 복사하는 모양도 그대로 디코딩합니다. `xxd`와 `hexdump -C` 출력, `{0x48, 0x69}`, `0b01001000`, `U+AC00`, `%uAC00`, `%3D`로 끝나는 Base64, 바깥 따옴표가 없는 JSON 문자열을 지원합니다.
@@ -25,7 +27,7 @@
 
 JWT는 발급, 사용 시작, 만료 시간을 현지 시간으로 표시하고, 만료되었거나 서명이 없으면 알려줍니다.
 
-URL, Base64, Hex, Binary 입력은 EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, Windows-1252 텍스트로도 읽을 수 있습니다. 결과가 텍스트가 아니면 바이트를 Hex로 표시하고, PNG·JPEG·GIF·WebP 이미지는 미리 보여줍니다. **저장** 버튼으로 결과를 파일로 내려받을 수 있습니다.
+URL, Base64, Hex, Binary, Quoted-printable 입력은 EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, Windows-1252 텍스트로도 읽을 수 있습니다. 결과가 텍스트가 아니면 바이트를 Hex로 표시하고, PNG·JPEG·GIF·WebP 이미지는 미리 보여줍니다. **저장** 버튼으로 결과를 파일로 내려받을 수 있습니다.
 
 **파일 열기**를 누르거나 페이지에 파일을 끌어다 놓으면 20MB까지 입력으로 쓸 수 있습니다. Base64, Hex, Binary 인코딩은 바이트를 그대로 변환하고, 나머지 형식은 UTF-8 텍스트 파일만 읽습니다.
 

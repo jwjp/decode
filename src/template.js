@@ -1,5 +1,6 @@
 import { copy, encodeFormats, formats, modeCopy } from './content.js';
 import { encodeHtml, encoders } from './encoders.js';
+import { optionControls } from './options.js';
 import { guides, pageGuide, pageIntro, pagePath, pageText } from './pages.js';
 
 // These functions build the page in the browser and, at build time, the static HTML files.
@@ -46,6 +47,12 @@ export function renderGuide(page, base) {
           <nav aria-label="${t.formatPages}"><h3>${t.formatPages}</h3><ul>${links.join('')}</ul></nav>`;
 }
 
+function renderOptions(t) {
+  return optionControls.map(({ name, label }) => (name === 'charset'
+    ? `<label class="option" data-option="${name}">${t[label]} <select id="${name}"></select></label>`
+    : `<label class="option" data-option="${name}"><input type="checkbox" id="${name}"> ${t[label]}</label>`)).join('');
+}
+
 export function renderApp({ page, selected, base }) {
   const { mode } = page;
   const t = copy[page.language];
@@ -81,7 +88,7 @@ export function renderApp({ page, selected, base }) {
           </div>
           <div class="format-grid" role="group" aria-label="${m.formatLabel}">${renderFormatCards(page.language, mode, selected)}</div>
 
-          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><div class="options"><label class="option" id="charset-option">${t.charset} <select id="charset"></select></label><label class="option" id="plus-option"><input type="checkbox" id="plus-as-space"> ${t.plusAsSpace}</label><label class="option" id="space-option"><input type="checkbox" id="space-as-plus"> ${t.spaceAsPlus}</label><label class="option" id="url-safe-option"><input type="checkbox" id="url-safe"> ${t.urlSafe}</label></div><div class="suggestions" id="suggestions" role="status"></div><button class="suggestion" id="all-steps-button" type="button" hidden></button><span class="keyboard-hint">${t.instant}</span></div>
+          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><div class="options">${renderOptions(t)}</div><div class="suggestions" id="suggestions" role="status"></div><button class="suggestion" id="all-steps-button" type="button" hidden></button><span class="keyboard-hint">${t.instant}</span></div>
           <div class="editor-grid">
             <section class="editor-panel input-panel" aria-labelledby="input-title">
               <div class="panel-top"><div><span class="panel-index">IN / 01</span><h3 id="input-title">${t.input}</h3></div><button class="text-button" id="sample-button" type="button">${t.sample} <span aria-hidden="true">↗</span></button></div>

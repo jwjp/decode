@@ -6,6 +6,7 @@ import { charsets, decoders } from './decoders.js';
 import { detectFormats } from './detect.js';
 import { byteEncoders, bytesToHex, encoders } from './encoders.js';
 import { inspectJwt } from './jwt.js';
+import { initialOptions, isOptionShown, optionControls } from './options.js';
 import { pageDescription, pageIntro, pagePath, pageTitle, parsePath } from './pages.js';
 import { createResultView } from './result-view.js';
 import { findSteps } from './steps.js';
@@ -37,7 +38,7 @@ let decoded = '';
 // The bytes and file type of a decoded result that is not text.
 let binary = null;
 // Values of the option controls, which are kept when the page is drawn again.
-const options = { plusAsSpace: true, charset: 'utf-8', spaceAsPlus: true, urlSafe: false };
+const options = initialOptions();
 // Steps found by "Decode all steps", and the one on screen. Any other change to the input or format clears them.
 let steps = [];
 let currentStep = 0;
@@ -50,7 +51,6 @@ const INSTANT_LIMIT = 100_000;
 const UPDATE_DELAY = 200;
 const MAX_SUGGESTIONS = 3;
 const MAX_FILE_SIZE = 20_000_000;
-const BYTE_FORMATS = new Set(['url', 'base64', 'hex', 'binary']);
 
 function countCharacters(text) {
   let count = 0;
@@ -164,10 +164,9 @@ function render() {
   function updateFormat() {
     const format = mode === 'encode' ? encodeFormats[selected][language] : formats.find((item) => item.id === selected)[language];
     input.placeholder = file ? t.fileLoaded(file.name) : format.placeholder;
-    $('#charset-option').hidden = mode !== 'decode' || !BYTE_FORMATS.has(selected);
-    $('#plus-option').hidden = mode !== 'decode' || selected !== 'url';
-    $('#space-option').hidden = mode !== 'encode' || selected !== 'url';
-    $('#url-safe-option').hidden = mode !== 'encode' || selected !== 'base64';
+    for (const control of optionControls) {
+      $(`[data-option="${control.name}"]`).hidden = !isOptionShown(control, mode, selected);
+    }
     $('#format-help').textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
   }
 
@@ -348,13 +347,9 @@ function render() {
   });
 
   $('#charset').append(...charsets.map((name) => new Option(name.toUpperCase(), name)));
-  for (const [selector, name, property] of [
-    ['#charset', 'charset', 'value'],
-    ['#plus-as-space', 'plusAsSpace', 'checked'],
-    ['#space-as-plus', 'spaceAsPlus', 'checked'],
-    ['#url-safe', 'urlSafe', 'checked'],
-  ]) {
-    const control = $(selector);
+  for (const { name } of optionControls) {
+    const control = $(`#${name}`);
+    const property = name === 'charset' ? 'value' : 'checked';
     control[property] = options[name];
     control.addEventListener('change', () => {
       options[name] = control[property];

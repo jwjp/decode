@@ -85,7 +85,7 @@ test('changing an option updates every step', async ({ page }) => {
   await page.locator('#all-steps-button').click();
   await expect(steps.nth(1)).toHaveText('URL a+b%2Bc d');
   await steps.nth(0).click();
-  await page.locator('#plus-as-space').uncheck();
+  await page.locator('#plusAsSpace').uncheck();
   await expect(output(page)).toHaveText('a+b%2Bc+d');
   await expect(steps.nth(1)).toHaveText('URL a+b%2Bc+d');
   await steps.nth(1).click();
@@ -112,29 +112,50 @@ test('"Use as input" keeps CRLF line endings', async ({ page }) => {
 test('the plus option changes URL decoding and survives a language change', async ({ page }) => {
   await input(page).fill('a+b%2Bc');
   await expect(output(page)).toHaveText('a b+c');
-  await page.locator('#plus-as-space').uncheck();
+  await page.locator('#plusAsSpace').uncheck();
   await expect(output(page)).toHaveText('a+b+c');
   await page.locator('[data-language="ko"]').click();
   await expect(output(page)).toHaveText('a+b+c');
   await format(page, 'hex').click();
-  await expect(page.locator('#plus-option')).toBeHidden();
+  await expect(page.locator('[data-option="plusAsSpace"]')).toBeHidden();
 });
 
 test('encoding options change the result and survive a language change', async ({ page }) => {
   await page.locator('[data-mode="encode"]').click();
   await input(page).fill('🚀 a');
   await expect(output(page)).toHaveText('%F0%9F%9A%80+a');
-  await page.locator('#space-as-plus').uncheck();
+  await page.locator('#spaceAsPlus').uncheck();
   await expect(output(page)).toHaveText('%F0%9F%9A%80%20a');
   await format(page, 'base64').click();
-  await expect(page.locator('#space-option')).toBeHidden();
+  await expect(page.locator('[data-option="spaceAsPlus"]')).toBeHidden();
   await input(page).fill('🚀');
-  await page.locator('#url-safe').check();
+  await page.locator('#urlSafe').check();
   await expect(output(page)).toHaveText('8J-agA');
   await page.locator('[data-language="ko"]').click();
   await expect(output(page)).toHaveText('8J-agA');
   await page.locator('[data-mode="decode"]').click();
-  await expect(page.locator('#url-safe-option')).toBeHidden();
+  await expect(page.locator('[data-option="urlSafe"]')).toBeHidden();
+});
+
+test('email text and Punycode options appear only where they apply', async ({ page }) => {
+  await input(page).fill('=?EUC-KR?B?x9Gx2w==?=');
+  await suggestions(page).filter({ hasText: 'Email text' }).click();
+  await expect(output(page)).toHaveText('한글');
+  await expect(page).toHaveURL(/\/decode\/quoted-printable\/$/);
+  await page.locator('[data-mode="encode"]').click();
+  await input(page).fill('한글');
+  await expect(output(page)).toHaveText('=ED=95=9C=EA=B8=80');
+  await page.locator('#emailHeader').check();
+  await expect(output(page)).toHaveText('=?UTF-8?B?7ZWc6riA?=');
+  await format(page, 'punycode').click();
+  await expect(page.locator('.option:visible')).toHaveCount(0);
+  await expect(output(page)).toHaveText('xn--bj0bj06e');
+  await input(page).fill('한글 도메인');
+  await expect(output(page)).toHaveClass(/error/);
+  await format(page, 'hex').click();
+  await input(page).fill('AB');
+  await page.locator('#separateBytes').uncheck();
+  await expect(output(page)).toHaveText('4142');
 });
 
 test('HTML entities are decoded as text and never run', async ({ page }) => {
@@ -233,7 +254,7 @@ test('bytes can be read as EUC-KR', async ({ page }) => {
   await page.locator('[data-language="ko"]').click();
   await expect(output(page)).toHaveText('한글');
   await format(page, 'unicode').click();
-  await expect(page.locator('#charset-option')).toBeHidden();
+  await expect(page.locator('[data-option="charset"]')).toBeHidden();
 });
 
 test('a Base64 image is previewed and saved unchanged', async ({ page }) => {
@@ -292,7 +313,7 @@ test('format pages work without JavaScript', async ({ browser, baseURL }) => {
 });
 
 test('a format page opens its format, and the static page matches the running one', async ({ page, request }) => {
-  for (const path of ['ko/html/', 'jwt/', 'ko/base64/encode/', 'html/encode/']) {
+  for (const path of ['ko/html/', 'jwt/', 'ko/quoted-printable/', 'punycode/', 'ko/punycode/encode/', 'ko/base64/encode/', 'html/encode/']) {
     const html = await (await request.get(path)).text();
     await page.goto(path);
     await expect(format(page, path.replace(/^ko\/|encode\/$/g, '').slice(0, -1))).toHaveAttribute('aria-pressed', 'true');
@@ -331,7 +352,7 @@ test('the address follows the format and language but never the text', async ({ 
 test('every page in the sitemap exists', async ({ request, baseURL }) => {
   const sitemap = await (await request.get('sitemap.xml')).text();
   const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
-  expect(paths).toHaveLength(34);
+  expect(paths).toHaveLength(42);
   for (const path of paths) {
     const html = await (await request.get(new URL(path, baseURL).href)).text();
     expect(html).toContain(`rel="canonical" href="https://jiwon.io${path}"`);
