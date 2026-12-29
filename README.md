@@ -37,6 +37,8 @@ For text that was encoded more than once, **Use as input** moves the result back
 
 Each format has its own address, such as [/decode/base64/](https://jiwon.io/decode/base64/) and [/decode/ko/base64/](https://jiwon.io/decode/ko/base64/). Encoders have their own too, such as [/decode/base64/encode/](https://jiwon.io/decode/base64/encode/). Your text is never put in the address.
 
+After the first visit the site also works without a connection, and browsers that support it can install it as an app. Only the files of the site are stored, never your text.
+
 Use the **Decode / Encode** switch to choose a direction. JWT is available only in Decode because encoding a usable JWT requires signing.
 
 ## Run locally

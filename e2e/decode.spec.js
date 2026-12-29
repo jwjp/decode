@@ -413,3 +413,28 @@ test('the language choice is remembered', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
   await expect(page.locator('#output-title')).toHaveText('결과');
 });
+
+test('the site opens without a connection after one visit', async ({ page, context }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.goto('ko/base64/encode/');
+  await expect(page).toHaveTitle('Base64 인코더 — decode');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+  await input(page).fill('한글');
+  await expect(output(page)).toHaveText('7ZWc6riA');
+  expect(await page.evaluate(() => document.fonts.load('16px "DM Mono"').then((fonts) => fonts.length))).toBe(1);
+  // Only files of the site are stored, never the text.
+  const stored = await page.evaluate(async () => {
+    const keys = await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).keys()));
+    return keys.flat().map(({ url }) => url);
+  });
+  expect(stored.some((url) => /noto-sans-kr-.*\.css$/.test(url))).toBe(true);
+  expect(stored.every((url) => /\/decode\/(?:$|assets\/|[\w-]+\.\w+$)/.test(url))).toBe(true);
+});
+
+test('the app manifest and its icons exist', async ({ request }) => {
+  const manifest = await (await request.get('manifest.webmanifest')).json();
+  for (const { src, type } of manifest.icons) {
+    expect((await request.get(src)).headers()['content-type']).toBe(type);
+  }
+});
