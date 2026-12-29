@@ -265,6 +265,86 @@ export const guides = {
       result: 'https://한글.kr/',
     },
   },
+  base58: {
+    en: {
+      intro: 'Decode Base58 to text or bytes, or encode text as Base58, in your browser.',
+      title: 'What is Base58?',
+      paragraphs: [
+        'Base58 leaves out 0, O, I, and l, which are easy to mix up, and symbols such as + and /. Bitcoin addresses and IPFS file names use it.',
+        'An address holds bytes, not text, so its result is shown as hex. The last 4 bytes of a Bitcoin address are a checksum, which is not checked here.',
+      ],
+      result: 'Hello, world!',
+    },
+    ko: {
+      intro: 'Base58을 텍스트나 바이트로 디코딩하거나, 텍스트를 Base58로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'Base58이란?',
+      paragraphs: [
+        'Base58은 헷갈리기 쉬운 0, O, I, l과 +, / 같은 기호를 뺀 58개 문자로 데이터를 적습니다. 비트코인 주소와 IPFS 파일 이름에 씁니다.',
+        '주소에는 텍스트가 아니라 바이트가 들어 있어서 결과를 Hex로 표시합니다. 비트코인 주소의 마지막 4바이트는 체크섬이며, 여기서는 검사하지 않습니다.',
+      ],
+      result: '안녕하세요',
+    },
+  },
+  ascii85: {
+    en: {
+      intro: 'Decode Ascii85 to text or bytes, or encode text and files as Ascii85, in your browser.',
+      title: 'What is Ascii85?',
+      paragraphs: [
+        'Ascii85, also called Base85, writes 4 bytes as 5 characters. That makes it shorter than Base64, which needs about 5.3 characters for 4 bytes.',
+        'PDF and PostScript files use this form, which is often written between <~ and ~>. Other kinds of Base85, such as Z85, use different characters and are not supported.',
+      ],
+      result: 'Hello, world!',
+    },
+    ko: {
+      intro: 'Ascii85를 텍스트나 바이트로 디코딩하거나, 텍스트와 파일을 Ascii85로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'Ascii85란?',
+      paragraphs: [
+        'Base85라고도 하며, 4바이트를 문자 5개로 적습니다. 4바이트에 문자가 약 5.3개 필요한 Base64보다 짧습니다.',
+        'PDF와 PostScript 파일에서 쓰는 방식이며, <~와 ~> 사이에 적는 경우가 많습니다. Z85처럼 다른 문자를 쓰는 Base85는 지원하지 않습니다.',
+      ],
+      result: '안녕하세요',
+    },
+  },
+  morse: {
+    en: {
+      intro: 'Translate Morse code to text, or text to Morse code, in your browser.',
+      title: 'How do I write Morse code as text?',
+      paragraphs: [
+        'Use . for a short signal and - for a long one, a space between letters, and / between words. Morse code has no lowercase letters, so the result is in capitals.',
+        'Korean has its own Morse code, which uses the same signals for Hangul letters. Turn on "Korean Morse code" to read it.',
+      ],
+      result: 'HELLO WORLD',
+    },
+    ko: {
+      intro: '모스 부호를 글자로, 글자를 모스 부호로 바꾸세요. 한글 모스 부호도 됩니다. 브라우저 안에서 처리됩니다.',
+      title: '모스 부호는 어떻게 적나요?',
+      paragraphs: [
+        '짧은 신호는 ., 긴 신호는 -로 적고, 글자 사이는 공백, 단어 사이는 /로 구분합니다. 모스 부호에는 소문자가 없어서 영문 결과는 대문자로 나옵니다.',
+        '한글 모스 부호는 자음과 모음을 하나씩 보냅니다. 영문과 같은 신호를 쓰므로 "한글 모스 부호"를 켜야 한글로 읽습니다. ㄲ은 ㄱ을 두 번 보내기 때문에 "학교"가 "하꾜"로 읽힐 수 있습니다.',
+      ],
+      result: 'HELLO WORLD',
+    },
+  },
+  rot13: {
+    en: {
+      intro: 'Decode or encode ROT13 text in your browser.',
+      title: 'What is ROT13?',
+      paragraphs: [
+        'ROT13 replaces each letter with the one 13 places later, so A becomes N and N becomes A. The alphabet has 26 letters, so the same step turns the text back.',
+        'It hides spoilers and puzzle answers from a quick look. It is not encryption and protects nothing.',
+      ],
+      result: 'Hello, world!',
+    },
+    ko: {
+      intro: 'ROT13 텍스트를 브라우저 안에서 디코딩하거나 인코딩하세요.',
+      title: 'ROT13이란?',
+      paragraphs: [
+        '영문자를 13자리 뒤의 글자로 바꾸는 방식입니다. A는 N이 되고 N은 A가 됩니다. 알파벳이 26자라서 같은 과정을 한 번 더 하면 원래대로 돌아옵니다.',
+        '스포일러나 퀴즈 정답을 바로 읽히지 않게 가릴 때 씁니다. 암호화가 아니므로 비밀을 지키는 데 쓰면 안 됩니다.',
+      ],
+      result: 'Hello, world!',
+    },
+  },
   jwt: {
     en: {
       intro: 'Read the header, payload, and expiry time of a JWT in your browser, without sending the token anywhere.',

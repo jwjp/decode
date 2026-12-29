@@ -195,4 +195,76 @@ export const encodeGuides = {
       ],
     },
   },
+  base58: {
+    en: {
+      intro: 'Encode text or a small file as Base58, in your browser.',
+      title: 'What is Base58 good for?',
+      paragraphs: [
+        'Its letters and digits cannot be mistaken for each other, and a double click selects the whole value. That suits short IDs that people copy by hand.',
+        'The whole value is one large number, so long data takes much more time. Use Base64 for files. The result has no checksum, so it is not a valid cryptocurrency address.',
+      ],
+    },
+    ko: {
+      intro: '텍스트나 작은 파일을 Base58로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'Base58은 어디에 좋은가요?',
+      paragraphs: [
+        '서로 헷갈리는 문자가 없고, 더블클릭하면 값 전체가 선택됩니다. 사람이 옮겨 적는 짧은 ID에 알맞습니다.',
+        '값 전체를 큰 수 하나로 계산하므로 길어지면 훨씬 느려집니다. 파일에는 Base64를 쓰세요. 체크섬이 없으므로 결과를 암호화폐 주소로 쓸 수는 없습니다.',
+      ],
+    },
+  },
+  ascii85: {
+    en: {
+      intro: 'Encode text or a file as Ascii85, in your browser.',
+      title: 'Ascii85 or Base64?',
+      paragraphs: [
+        'Ascii85 adds 25% to the size of the data, and Base64 adds 33%. Four zero bytes in a row become a single z.',
+        'The result can have quotes, backslashes, and < or &, so it needs escaping in code, JSON, and HTML. Base64 is easier to use there.',
+      ],
+    },
+    ko: {
+      intro: '텍스트나 파일을 Ascii85로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'Ascii85와 Base64 중 무엇을 쓸까요?',
+      paragraphs: [
+        '데이터 크기가 Ascii85는 25%, Base64는 33% 늘어납니다. 0인 바이트가 4개 이어지면 z 하나로 줄입니다.',
+        '결과에 따옴표, 역슬래시, <, &가 들어갈 수 있어서 코드, JSON, HTML에서는 이스케이프해야 합니다. 그런 곳에는 Base64가 편합니다.',
+      ],
+    },
+  },
+  morse: {
+    en: {
+      intro: 'Write English or Korean text as Morse code, in your browser.',
+      title: 'Which characters have Morse code?',
+      paragraphs: [
+        'The 26 English letters, digits, and common punctuation marks do. Letters with accents, emoji, and most other scripts are not supported here.',
+        'Hangul syllables are split into their letters and written in Korean Morse code. The same signals stand for English letters, so say which one you used.',
+      ],
+    },
+    ko: {
+      intro: '한글이나 영문을 모스 부호로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: '한글은 모스 부호로 어떻게 적나요?',
+      paragraphs: [
+        '글자를 자음과 모음으로 나눠서 하나씩 적습니다. "안"은 ㅇ, ㅏ, ㄴ이므로 -.- . ..-.가 됩니다. ㄲ 같은 된소리와 ㅘ 같은 모음은 두 글자로 나눕니다.',
+        '영문자, 숫자, 자주 쓰는 문장 부호도 지원하지만 이모지는 적을 수 없습니다. 한글과 영문이 같은 신호를 쓰므로 받는 사람에게 한글이라고 알려 주세요.',
+      ],
+    },
+  },
+  rot13: {
+    en: {
+      intro: 'Hide English text from a quick look with ROT13, in your browser.',
+      title: 'When is ROT13 useful?',
+      paragraphs: [
+        'Use it for spoilers, hints, and jokes that people should read only on purpose. Encode the result again to get the original text.',
+        'Only the English letters A to Z change. Never use it for passwords or private text.',
+      ],
+    },
+    ko: {
+      intro: '영문 텍스트를 ROT13으로 가려 보세요. 브라우저 안에서 처리됩니다.',
+      title: 'ROT13은 언제 쓰나요?',
+      paragraphs: [
+        '일부러 풀어 볼 때만 읽히면 되는 스포일러, 힌트, 농담에 씁니다. 결과를 한 번 더 인코딩하면 원래 텍스트가 됩니다.',
+        '영문자 A~Z만 바뀌고 한글은 그대로 남습니다. 비밀번호나 개인적인 내용에는 쓰지 마세요.',
+      ],
+    },
+  },
 };

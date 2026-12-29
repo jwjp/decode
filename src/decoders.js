@@ -1,4 +1,7 @@
+import { ascii85ToBytes } from './ascii85.js';
+import { base58ToBytes } from './base58.js';
 import { formatJson } from './json.js';
+import { decodeMorse } from './morse.js';
 import { decodeLabel } from './punycode.js';
 
 // Text encodings that the byte-based formats, such as URL and Base64, can be read as.
@@ -316,6 +319,26 @@ export function decodeBase32(input, { charset } = {}) {
   return decodeText(bytes, charset);
 }
 
+export function decodeBase58(input, { charset } = {}) {
+  const bytes = base58ToBytes(input);
+  if (!bytes) throw decodeError('invalidBase58');
+  return decodeText(bytes, charset);
+}
+
+export function decodeAscii85(input, { charset } = {}) {
+  const bytes = ascii85ToBytes(input);
+  if (!bytes) throw decodeError('invalidAscii85');
+  return decodeText(bytes, charset);
+}
+
+// Moves each letter 13 places, so the same step encodes and decodes.
+export function rot13(input) {
+  return input.replace(/[a-z]/gi, (letter) => {
+    const start = letter <= 'Z' ? 65 : 97;
+    return String.fromCharCode(((letter.charCodeAt(0) - start + 13) % 26) + start);
+  });
+}
+
 export function decodeHtml(input) {
   const element = document.createElement('textarea');
   // The parser and textarea.value both turn CR into LF, so CR is passed as an entity and read with textContent.
@@ -334,5 +357,9 @@ export const decoders = {
   json: decodeJsonString,
   'quoted-printable': decodeQuotedPrintable,
   punycode: decodePunycode,
+  base58: decodeBase58,
+  ascii85: decodeAscii85,
+  morse: decodeMorse,
+  rot13,
   jwt: decodeJwt,
 };
