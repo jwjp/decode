@@ -1,6 +1,7 @@
 import { ascii85ToBytes } from './ascii85.js';
 import { base58ToBytes } from './base58.js';
 import { formatJson } from './json.js';
+import { decodeBraille } from './braille-decode.js';
 import { decodeMorse } from './morse.js';
 import { decodeLabel } from './punycode.js';
 
@@ -360,6 +361,7 @@ export const decoders = {
   base58: decodeBase58,
   ascii85: decodeAscii85,
   morse: decodeMorse,
+  braille: decodeBraille,
   rot13,
   jwt: decodeJwt,
 };

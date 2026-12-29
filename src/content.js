@@ -65,6 +65,11 @@ export const formats = [
     ko: { name: '모스 부호', description: '글자 사이는 공백, 단어 사이는 /로 구분합니다. 한글 모스 부호는 옵션을 켜세요. 된소리와 받침은 구분되지 않을 수 있습니다.', sample: '.... . .-.. .-.. --- / .-- --- .-. .-.. -..', placeholder: '... --- ...' },
   },
   {
+    id: 'braille', code: '⠿',
+    en: { name: 'Braille', description: 'Read Korean Braille. Where a cell has several meanings, the more likely one is chosen.', sample: '⠣⠒⠉⠻⠚⠠⠝⠬⠲', placeholder: '⠣⠒⠉⠻⠚⠠⠝⠬' },
+    ko: { name: '점자', description: '한글 점자를 글로 바꿉니다. 한 점자가 여러 뜻일 때는 가능성이 높은 쪽으로 읽습니다.', sample: '⠣⠒⠉⠻⠚⠠⠝⠬⠲', placeholder: '⠣⠒⠉⠻⠚⠠⠝⠬' },
+  },
+  {
     id: 'rot13', code: '13',
     en: { name: 'ROT13', description: 'Move each English letter 13 places. Other characters stay the same.', sample: 'Uryyb, jbeyq!', placeholder: 'Uryyb, jbeyq!' },
     ko: { name: 'ROT13', description: '영문자를 13자리씩 옮깁니다. 한글과 다른 문자는 그대로 둡니다.', sample: 'Uryyb, jbeyq!', placeholder: 'Uryyb, jbeyq!' },
@@ -128,6 +133,10 @@ export const encodeFormats = {
   morse: {
     en: { description: 'Write English or Korean letters, digits, and common symbols as Morse code.', sample: 'Hello world', placeholder: 'Hello world' },
     ko: { description: '한글, 영문자, 숫자, 자주 쓰는 기호를 모스 부호로 바꿉니다.', sample: '안녕 세계', placeholder: '안녕 세계' },
+  },
+  braille: {
+    en: { description: 'Write text as Korean Braille, following the 2024 regulations. English is spelled out without contractions.', sample: '안녕하세요. 오늘은 3월 1일입니다.', placeholder: '안녕하세요' },
+    ko: { description: '2024년 「한국 점자 규정」에 따라 점자로 바꿉니다. 영어는 약자 없이 한 글자씩 적습니다.', sample: '안녕하세요. 오늘은 3월 1일입니다.', placeholder: '안녕하세요' },
   },
   rot13: {
     en: { description: 'Move each English letter 13 places. Doing it twice gives the original text.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
@@ -195,6 +204,8 @@ export const copy = {
       base58TooLong: 'Base58 works here with up to 10,000 characters or bytes.',
       invalidAscii85: 'Enter valid Ascii85 text.',
       invalidMorse: 'Enter Morse code with a space between letters. Example: ... --- ...',
+      invalidBraille: 'Enter Braille characters, such as ⠣⠒⠉⠻.',
+      noBraille: 'This text has a character that cannot be written in Korean Braille here, such as an emoji or a Chinese character.',
       noMorseCode: 'This text has a character that Morse code does not have.',
       invalidUrl: 'Invalid URL encoding. Check the hex digits after each % sign.',
       invalidUnicodeEscape: 'Check the Unicode escape format. Example: \\u0041 or \\u{1F600}',
@@ -266,6 +277,8 @@ export const copy = {
       base58TooLong: 'Base58은 10,000자(바이트)까지 변환할 수 있습니다.',
       invalidAscii85: '올바른 Ascii85 형식이 아닙니다.',
       invalidMorse: '글자 사이를 공백으로 띄운 모스 부호를 입력하세요. 예: ... --- ...',
+      invalidBraille: '⠣⠒⠉⠻ 같은 점자를 입력하세요.',
+      noBraille: '이모지나 한자처럼 여기서 점자로 적을 수 없는 문자가 들어 있습니다.',
       noMorseCode: '모스 부호에 없는 문자가 들어 있습니다.',
       invalidUrl: '잘못된 URL 인코딩입니다. % 뒤의 16진수 값을 확인하세요.',
       invalidUnicodeEscape: 'Unicode 이스케이프 형식을 확인하세요. 예: \\uD55C 또는 \\u{1F600}',

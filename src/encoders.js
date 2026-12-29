@@ -1,6 +1,7 @@
 import { bytesToAscii85 } from './ascii85.js';
 import { bytesToBase58 } from './base58.js';
 import { rot13 } from './decoders.js';
+import { encodeBraille } from './braille.js';
 import { encodeMorse } from './morse.js';
 import { encodeHost } from './punycode.js';
 
@@ -182,5 +183,6 @@ export const encoders = {
   base58: (input) => bytesToBase58(utf8Encoder.encode(input)),
   ascii85: (input) => bytesToAscii85(utf8Encoder.encode(input)),
   morse: encodeMorse,
+  braille: encodeBraille,
   rot13,
 };

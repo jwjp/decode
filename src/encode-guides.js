@@ -249,6 +249,24 @@ export const encodeGuides = {
       ],
     },
   },
+  braille: {
+    en: {
+      intro: 'Write Korean text as Braille, in your browser.',
+      title: 'Which rules does it follow?',
+      paragraphs: [
+        'It follows the Hangul part of the Korean Braille Regulations, revised in 2024: contractions, numbers, punctuation, and common symbols. English is spelled out letter by letter, although printed Braille usually uses contractions.',
+        'Old Hangul, Chinese characters, math formulas, and emoji are not supported, and lines are not wrapped. Ask a Braille transcriber to check the result before you use it on a sign or in print.',
+      ],
+    },
+    ko: {
+      intro: '한글을 점자로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: '어떤 규정을 따르나요?',
+      paragraphs: [
+        '2024년에 개정된 「한국 점자 규정」의 한글 점자를 따릅니다. 약자와 약어, 숫자, 문장 부호, 자주 쓰는 기호를 지원합니다. 영어는 한 글자씩 풀어 적으며, 실제 점자 책에서는 약자를 쓰는 경우가 많습니다.',
+        '옛한글, 한자, 수식, 이모지는 지원하지 않고 줄도 나누지 않습니다. 표지판이나 인쇄물에 쓰기 전에는 점역사에게 확인을 받으세요.',
+      ],
+    },
+  },
   rot13: {
     en: {
       intro: 'Hide English text from a quick look with ROT13, in your browser.',

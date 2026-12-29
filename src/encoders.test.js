@@ -28,7 +28,7 @@ test('files are encoded byte for byte', () => {
 
 test('encoded text decodes back to the original, including Unicode and controls', () => {
   const original = '한 글 😀 & < > " \' \\ \\u0041\n';
-  for (const format of Object.keys(encoders).filter((format) => !['html', 'punycode', 'morse'].includes(format))) {
+  for (const format of Object.keys(encoders).filter((format) => !['html', 'punycode', 'morse', 'braille'].includes(format))) {
     assert.equal(decoders[format](encoders[format](original)), original, format);
   }
 });

@@ -64,6 +64,7 @@ h3{margin:0;font-size:14px;letter-spacing:-.02em}
 .text-button:hover:not(:disabled){color:#c7f186}
 .text-button span{margin-left:5px}
 #input,.output{flex:1;min-height:0;width:100%;margin:0;padding:20px 20px 10px;border:0;background:transparent;color:#edf4f4;font-family:'DM Mono','Noto Sans KR Variable',monospace;font-size:14px;line-height:1.7;resize:none;outline:none;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#input.dots:not(:placeholder-shown),.output.dots:not(.empty,.error){font-size:24px;line-height:1.6}
 #input::placeholder,.output.empty{color:#8596a5}
 .output.error{color:#f4a89c}
 .panel-bottom{height:45px;border-top:1px solid #303e4c;color:#8192a2;font-size:11px}
