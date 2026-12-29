@@ -4,14 +4,14 @@ export const encodeGuides = {
     en: {
       title: 'About the encoder',
       paragraphs: [
-        'Type text or open a file, then choose a format. Files can be up to 20 MB, and Base64, Hex, and Binary keep every byte of the file as it is.',
+        'Type text or open a file, then choose a format. Files can be up to 20 MB, and Base64, Base32, Hex, and Binary keep every byte of the file as it is.',
         'Everything runs in your browser. Your text and files are not sent anywhere, and the page is set up to block outside connections.',
       ],
     },
     ko: {
       title: '인코더에 대해',
       paragraphs: [
-        '텍스트를 입력하거나 파일을 열고 형식을 고르세요. 파일은 20MB까지 열 수 있으며, Base64, Hex, Binary는 파일의 바이트를 그대로 변환합니다.',
+        '텍스트를 입력하거나 파일을 열고 형식을 고르세요. 파일은 20MB까지 열 수 있으며, Base64, Base32, Hex, Binary는 파일의 바이트를 그대로 변환합니다.',
         '모든 변환은 브라우저 안에서 이루어집니다. 텍스트와 파일을 외부로 보내지 않으며, 페이지가 외부 연결을 차단하도록 설정되어 있습니다.',
       ],
     },
@@ -67,6 +67,24 @@ export const encodeGuides = {
       paragraphs: [
         '일반 Base64는 +와 /를 쓰고 필요하면 끝에 =를 붙입니다. Base64URL은 -와 _를 쓰고 여기서는 =를 생략하므로 URL이나 파일 이름에 넣을 수 있습니다.',
         '텍스트는 UTF-8로, 파일은 바이트 그대로 인코딩합니다. 결과는 원본보다 3분의 1쯤 커집니다.',
+      ],
+    },
+  },
+  base32: {
+    en: {
+      intro: 'Encode text or a file as Base32, in your browser.',
+      title: 'When should I use Base32?',
+      paragraphs: [
+        'Use it when people have to type the value, or when a system ignores the difference between uppercase and lowercase, such as a file or domain name. Otherwise Base64 is shorter.',
+        'The result ends with = until its length is a multiple of 8. Some programs expect the text without them.',
+      ],
+    },
+    ko: {
+      intro: '텍스트나 파일을 Base32로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'Base32는 언제 쓰나요?',
+      paragraphs: [
+        '사람이 직접 입력하는 값이나, 파일 이름과 도메인처럼 대소문자를 구분하지 않는 곳에 알맞습니다. 그 밖에는 Base64가 더 짧습니다.',
+        '길이가 8의 배수가 되도록 끝에 =를 붙입니다. =를 뺀 값을 요구하는 프로그램도 있습니다.',
       ],
     },
   },

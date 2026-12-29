@@ -1,5 +1,5 @@
 // Options of the converters. Each one is shown only where it changes the result.
-const byteFormats = ['url', 'base64', 'hex', 'binary', 'quoted-printable'];
+const byteFormats = ['url', 'base64', 'base32', 'hex', 'binary', 'quoted-printable'];
 
 // The names are also keys of the texts in content.js. Every option except charset is a checkbox.
 export const optionControls = [

@@ -70,3 +70,34 @@ test('Punycode encoding changes only the domain name', () => {
   assert.equal(encode('https://example.com/경로'), 'https://example.com/경로');
   assert.throws(() => encode('안녕 세계'), { code: 'invalidDomain' });
 });
+
+test('Base32 of every length matches another implementation', () => {
+  // Made with Python's base64 module.
+  const cases = [
+    ['79', 'PE======'],
+    ['42bd', 'IK6Q===='],
+    ['f22106', '6IQQM==='],
+    ['f0847762', '6CCHOYQ='],
+    ['f0f3cb4d76', '6DZ4WTLW'],
+    ['4dc707205115', 'JXDQOICRCU======'],
+    ['9a0f89f2c6daca', 'TIHYT4WG3LFA===='],
+    ['e344bb311245fd6f', '4NCLWMISIX6W6==='],
+    ['84df9ad7c5b3d076ac', 'QTPZVV6FWPIHNLA='],
+    ['0e8f53a7356c88913f20', 'B2HVHJZVNSEJCPZA'],
+    ['f6f72db022d24d0a96dad4', '633S3MBC2JGQVFW22Q======'],
+  ];
+  for (const [hex, base32] of cases) {
+    const bytes = Uint8Array.from(hex.match(/../g), (pair) => Number.parseInt(pair, 16));
+    assert.equal(byteEncoders.base32(bytes), base32);
+    let decoded;
+    try {
+      decoded = Buffer.from(decoders.base32(base32));
+    } catch (error) {
+      // Random bytes are rarely text, but the error has them.
+      decoded = Buffer.from(error.bytes);
+    }
+    assert.equal(decoded.toString('hex'), hex);
+  }
+  assert.equal(decoders.base32('jbsw y3dp-ee'), 'Hello!');
+  for (const bad of ['', 'A', 'ABC', 'JBSWY3D1', 'AB=C']) assert.throws(() => decoders.base32(bad), { code: 'invalidBase32' }, bad);
+});

@@ -53,9 +53,28 @@ function bytesToBase64(bytes, { urlSafe = false } = {}) {
   return urlSafe ? encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : encoded;
 }
 
+const base32Digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function bytesToBase32(bytes) {
+  let result = '';
+  let bits = 0;
+  let count = 0;
+  for (const byte of bytes) {
+    bits = ((bits << 8) | byte) & 0xfff;
+    count += 8;
+    while (count >= 5) {
+      count -= 5;
+      result += base32Digits[(bits >> count) & 31];
+    }
+  }
+  if (count) result += base32Digits[(bits << (5 - count)) & 31];
+  return result + '='.repeat((8 - (result.length % 8)) % 8);
+}
+
 // Formats that can also encode the bytes of a file.
 export const byteEncoders = {
   base64: bytesToBase64,
+  base32: bytesToBase32,
   hex: bytesToHex,
   binary: bytesToBinary,
 };
@@ -147,6 +166,7 @@ export const encoders = {
   url: encodeUrl,
   unicode: encodeUnicode,
   base64: encodeBase64,
+  base32: (input) => bytesToBase32(utf8Encoder.encode(input)),
   html: encodeHtml,
   hex: encodeHex,
   binary: encodeBinary,

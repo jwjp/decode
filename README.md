@@ -13,6 +13,7 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 | URL | `%ED%95%9C+%EA%B8%80` | Percent encoding; spaces become `+` or `%20`. When decoding, you can choose whether `+` means a space |
 | Unicode | `\uD55C\uAE00` | Escapes non-ASCII characters, controls, and backslashes, with `\u{1F44B}` or JSON and Java style pairs for emoji |
 | Base64 | `7ZWc6riA` | Encodes UTF-8 text as Base64 or Base64URL |
+| Base32 | `JBSWY3DPFQQHO33SNRSCC===` | Encodes UTF-8 text or a file as Base32 |
 | HTML entities | `&lt;div&gt;` | Escapes `&`, `<`, `>`, quotes, and apostrophes |
 | Hex | `48 65 6C 6C 6F` | Encodes UTF-8 bytes as hexadecimal pairs, with or without spaces |
 | Binary | `01001000 01101001` | Encodes UTF-8 bytes as 8-bit groups, with or without spaces |
@@ -27,13 +28,13 @@ When you paste text, the tool suggests the formats it looks like (for input up t
 
 For a JWT, the issue, start, and expiry times are shown in your time zone, along with a warning if the token is expired or unsigned. **Check the signature** compares it with a shared secret, a PEM public key, a JWK, or a key set (HS, RS, PS, and ES algorithms, and Ed25519). The key is not saved.
 
-URL, Base64, Hex, Binary, and quoted-printable input can also be read as EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, or Windows-1252 text. If the result is not text, its bytes are shown as hex, with a preview for PNG, JPEG, GIF, and WebP images. **Save** downloads the result as a file. gzip and zlib data can be decompressed, up to 50 MB.
+URL, Base64, Base32, Hex, Binary, and quoted-printable input can also be read as EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, or Windows-1252 text. If the result is not text, its bytes are shown as hex, with a preview for PNG, JPEG, GIF, and WebP images. **Save** downloads the result as a file. gzip and zlib data can be decompressed, up to 50 MB.
 
 When the result is a JSON object or array, **Format JSON** indents it without changing any value, so long numbers keep every digit.
 
-**Open file**, or drop a file on the page, to use a file of up to 20 MB as the input. Base64, Hex, and Binary encoding keep every byte; other formats need UTF-8 text.
+**Open file**, or drop a file on the page, to use a file of up to 20 MB as the input. Base64, Base32, Hex, and Binary encoding keep every byte; other formats need UTF-8 text.
 
-For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time. **Decode all steps** does this at once and lists each step, so you can go back to any of them.
+For text that was encoded more than once, **Use as input** moves the result back to the input so you can decode it one step at a time. **Decode all steps** does this at once, including gzip and zlib data, and lists each step, so you can go back to any of them.
 
 Each format has its own address, such as [/decode/base64/](https://jiwon.io/decode/base64/) and [/decode/ko/base64/](https://jiwon.io/decode/ko/base64/). Encoders have their own too, such as [/decode/base64/encode/](https://jiwon.io/decode/base64/encode/). Your text is never put in the address.
 

@@ -1,5 +1,5 @@
 import {
-  decodeBase64, decodeBinary, decodeHex, decodeJsonString, decodeJwt, decodePunycode, decodeQuotedPrintable, decodeUnicode, decodeUrl,
+  decodeBase32, decodeBase64, decodeBinary, decodeHex, decodeJsonString, decodeJwt, decodePunycode, decodeQuotedPrintable, decodeUnicode, decodeUrl,
 } from './decoders.js';
 
 // Start of the Base64 form of PNG, JPEG, GIF, PDF, ZIP, and gzip files.
@@ -60,6 +60,11 @@ const rules = {
   hex(text) {
     if (text.replace(/0x|\\x|[^0-9a-f]/gi, '').length < 6 || !decodesToText(decodeHex, text)) return 0;
     return /0x|\\x|[\s,;:-]/i.test(text) ? 85 : 75;
+  },
+  base32(text) {
+    // Capital letters alone may be an ordinary word, so short text needs padding.
+    if (!/^[A-Z2-7\r\n]+={0,6}$/.test(text) || text.length < (text.endsWith('=') ? 8 : 16)) return 0;
+    return decodesToText(decodeBase32, text) ? 78 : 0;
   },
   base64(text) {
     if (/^data:[^,]*;base64,/i.test(text)) return 95;

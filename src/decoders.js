@@ -294,6 +294,28 @@ export function decodePunycode(input) {
   });
 }
 
+const BASE32_DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+// Reads RFC 4648 Base32. Secret keys are often written in lowercase, in groups, and without padding.
+export function decodeBase32(input, { charset } = {}) {
+  const digits = input.replace(/[\s-]/g, '').toUpperCase().replace(/={1,6}$/, '');
+  // These lengths leave over part of a byte that no encoder writes.
+  if (!digits || /[^A-Z2-7]/.test(digits) || [1, 3, 6].includes(digits.length % 8)) throw decodeError('invalidBase32');
+  const bytes = new Uint8Array(Math.floor((digits.length * 5) / 8));
+  let bits = 0;
+  let count = 0;
+  let index = 0;
+  for (const digit of digits) {
+    bits = ((bits << 5) | BASE32_DIGITS.indexOf(digit)) & 0xfff;
+    count += 5;
+    if (count >= 8) {
+      count -= 8;
+      bytes[index++] = bits >> count;
+    }
+  }
+  return decodeText(bytes, charset);
+}
+
 export function decodeHtml(input) {
   const element = document.createElement('textarea');
   // The parser and textarea.value both turn CR into LF, so CR is passed as an entity and read with textContent.
@@ -305,6 +327,7 @@ export const decoders = {
   url: decodeUrl,
   unicode: decodeUnicode,
   base64: decodeBase64,
+  base32: decodeBase32,
   html: decodeHtml,
   hex: decodeHex,
   binary: decodeBinary,
