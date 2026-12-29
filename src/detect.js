@@ -2,6 +2,7 @@ import {
   decodeAscii85, decodeBase32, decodeBase58, decodeBase64, decodeBinary, decodeHex, decodeJsonString, decodeJwt, decodePunycode, decodeQuotedPrintable, decodeUnicode, decodeUrl,
 } from './decoders.js';
 
+import { decodeBraille } from './braille-decode.js';
 import { decodeMorse } from './morse.js';
 
 // Start of the Base64 form of PNG, JPEG, GIF, PDF, ZIP, and gzip files.
@@ -55,6 +56,9 @@ const rules = {
     // Rules and lists use dots and dashes too, but not both with spaces between.
     if (!/^[.\-·•−–—/|\s]+$/.test(text) || !/[.·•]/.test(text) || !/[-−–—]/.test(text) || !/\S\s+\S/.test(text)) return 0;
     return decodesToText(decodeMorse, text) ? 90 : 0;
+  },
+  braille(text) {
+    return /^[\s\u2800-\u283f]+$/.test(text) && decodesToText(decodeBraille, text) ? 97 : 0;
   },
   ascii85(text) {
     return /^<~[^]*~>$/.test(text) && attempt((value) => decodeAscii85(value, { charset: 'windows-1252' }), text) !== null ? 95 : 0;

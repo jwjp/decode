@@ -16,6 +16,7 @@ test('detection ranks the right format first', () => {
     punycode: ['xn--bj0bj06e.kr', 'https://xn--bj0bj06e.kr/%ED%95%9C'],
     base32: ['JBSWY3DPFQQHO33SNRSCC===', 'JBSWY3DPEB3W64TMMQQGC3TE'],
     morse: ['... --- ...', '−− ·', '.... .. / -.. .'],
+    braille: ['⠣⠒⠉⠻', '⠼⠁⠚ ⠏⠒'],
     ascii85: ['<~87cURD_*#4DfTZ)~>'],
     base58: ['72k1xXWG59wUsYv7h2'],
     base64: ['SGVsbG8sIHdvcmxkIQ==', '7ZWc6riA', 'SGk=', 'data:image/png;base64,iVBORw0KGgo=', 'iVBORw0KGgoAAAANSUhEUg=='],
@@ -26,7 +27,7 @@ test('detection ranks the right format first', () => {
 });
 
 test('detection recognizes the output of every encoder', () => {
-  const samples = { punycode: 'https://한글.kr/', morse: 'Hello world' };
+  const samples = { punycode: 'https://한글.kr/', morse: 'Hello world', braille: '한글 점자' };
   // ROT13 looks like ordinary words.
   for (const [format, encode] of Object.entries(encoders).filter(([id]) => id !== 'rot13')) {
     const text = samples[format] ?? '<b>한글 & text</b>\n';

@@ -325,6 +325,26 @@ export const guides = {
       result: 'HELLO WORLD',
     },
   },
+  braille: {
+    en: {
+      intro: 'Translate Korean Braille to text, or text to Korean Braille, in your browser.',
+      title: 'How is Korean Braille read?',
+      paragraphs: [
+        'Korean Braille writes the first consonant, vowel, and final consonant of each syllable in turn. Common syllables and words such as 가 and 그래서 have shorter signs.',
+        'Some cells have more than one meaning. ⠲ is both a period and the final consonant ㅍ, so the result can be wrong, especially with English, symbols, and web addresses. English contractions are not supported.',
+      ],
+      result: '안녕하세요.',
+    },
+    ko: {
+      intro: '점자를 한글로, 한글을 점자로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: '한글 점자는 어떻게 읽나요?',
+      paragraphs: [
+        '첫소리, 모음, 받침을 차례로 풀어서 적습니다. "가"나 "그래서"처럼 자주 쓰는 글자와 단어는 짧은 약자와 약어로 적습니다.',
+        '한 점자가 여러 뜻을 가질 때도 있습니다. ⠲는 마침표이면서 받침 ㅍ이므로 결과가 틀릴 수 있고, 영어, 기호, 인터넷 주소가 섞이면 더 그렇습니다. 영어 약자는 지원하지 않습니다.',
+      ],
+      result: '안녕하세요.',
+    },
+  },
   rot13: {
     en: {
       intro: 'Decode or encode ROT13 text in your browser.',

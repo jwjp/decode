@@ -110,6 +110,18 @@ test('hidden characters in a result can be found', async ({ page }) => {
   await expect(section).toBeHidden();
 });
 
+test('Korean text becomes Braille and back', async ({ page }) => {
+  await page.goto('ko/braille/encode/');
+  await input(page).fill('그래서 꽃을 샀다.');
+  await expect(output(page)).toHaveText('⠁⠎⠀⠠⠈⠥⠆⠮⠀⠇⠌⠊⠲');
+  await page.locator('#use-result-button').click();
+  await page.locator('[data-mode="decode"]').click();
+  await expect(output(page)).toHaveText('그래서 꽃을 샀다.');
+  await page.locator('[data-mode="encode"]').click();
+  await input(page).fill('안녕 👋');
+  await expect(output(page)).toContainText('점자로 적을 수 없는 문자');
+});
+
 test('Morse code can be played and stopped', async ({ page }) => {
   test.skip(await page.evaluate(() => typeof AudioContext !== 'function'), 'This browser build has no Web Audio.');
   const button = page.locator('#sound-button');
@@ -472,7 +484,7 @@ test('the address follows the format and language but never the text', async ({ 
 test('every page in the sitemap exists', async ({ request, baseURL }) => {
   const sitemap = await (await request.get('sitemap.xml')).text();
   const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
-  expect(paths).toHaveLength(62);
+  expect(paths).toHaveLength(66);
   for (const path of paths) {
     const html = await (await request.get(new URL(path, baseURL).href)).text();
     expect(html).toContain(`rel="canonical" href="https://jiwon.io${path}"`);

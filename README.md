@@ -23,6 +23,7 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 | Base58 | `72k1xXWG59wUsYv7h2` | Encodes text or a small file (up to 10,000 bytes), without a checksum |
 | Ascii85 | `<~87cURD_*#4DfTZ)~>` | Encodes UTF-8 text or a file |
 | Morse code | `... --- ...` | English and Korean letters, digits, and common symbols |
+| Braille | `⠣⠒⠉⠻⠚⠠⠝⠬` | Korean Braille under the 2024 regulations; English is spelled out without contractions |
 | ROT13 | `Uryyb` | Moves English letters 13 places |
 | JWT / token | `header.payload.signature`, `payload.signature` | Decode only. Shows the header and payload of a 3-part JWT, or the first JSON object of a 2-part token. |
 
@@ -45,6 +46,8 @@ Each format has its own address, such as [/decode/base64/](https://jiwon.io/deco
 After the first visit the site also works without a connection, and browsers that support it can install it as an app. Only the files of the site are stored, never your text.
 
 **Look at each character** splits the text into Unicode code points and UTF-8 bytes, and names characters that cannot be seen, such as a zero-width space. Morse code can be played as sound.
+
+Braille follows the Hangul part of the [Korean Braille Regulations](https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000235796) (2024). Old Hangul, Chinese characters, math formulas, and English contractions are not supported. One cell can have several meanings, so reading Braille back is not always exact. Ask a Braille transcriber to check text for signs and print.
 
 In Encode, **See it in every format** shows your text in all formats at once, for text of up to 2,000 characters.
 

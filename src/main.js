@@ -185,6 +185,9 @@ function render() {
   }
 
   function updateFormat() {
+    // The dots of Braille are hard to tell apart at the usual size.
+    input.classList.toggle('dots', selected === 'braille' && mode === 'decode');
+    $('#output').classList.toggle('dots', selected === 'braille' && mode === 'encode');
     const format = mode === 'encode' ? encodeFormats[selected][language] : formats.find((item) => item.id === selected)[language];
     input.placeholder = file ? t.fileLoaded(file.name) : format.placeholder;
     for (const control of optionControls.filter(({ formats: used }) => used)) {
