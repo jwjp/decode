@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:serve": "vite build && vite preview --host 127.0.0.1 --port 4519 --strictPort"
   },
   "devDependencies": {
     "@fontsource-variable/dm-sans": "^6.0.1",

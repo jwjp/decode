@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Not Vite's default port, which another preview may be using.
+// The port in the test:serve script. It is not Vite's default, which another preview may be using.
 const port = 4519;
 
 export default defineConfig({
@@ -15,7 +15,7 @@ export default defineConfig({
   },
   // Tests run against the production build, which has the Content Security Policy.
   webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+    command: 'npm run test:serve',
     url: `http://127.0.0.1:${port}/decode/`,
   },
 });

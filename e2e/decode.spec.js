@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises';
+import { createHmac } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
 const input = (page) => page.locator('#input');
@@ -298,6 +300,50 @@ test('JWT details show expiry and unsigned tokens', async ({ page }) => {
   await expect(details.last()).toContainText('alg: none');
   await format(page, 'url').click();
   await expect(page.locator('#token-details')).toBeHidden();
+});
+
+test('a JWT signature is checked with a key that is never stored', async ({ page }) => {
+  const result = page.locator('#verify-status');
+  const signed = token({ sub: '1' }).replace(/\.[^.]*$/, '');
+  await format(page, 'jwt').click();
+  await input(page).fill(`${signed}.${createHmac('sha256', 'key').update(signed).digest('base64url')}`);
+  await page.locator('#verify summary').click();
+  await page.locator('#verify-key').fill('key');
+  await expect(result).toHaveText('The signature matches this key.');
+  await page.locator('[data-language="ko"]').click();
+  await expect(result).toHaveText('서명이 이 키와 일치합니다.');
+  await page.locator('#verify-key').fill('other');
+  await expect(result).toHaveText('서명이 이 키와 일치하지 않습니다.');
+  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain('other');
+  await page.locator('#clear-button').click();
+  await expect(page.locator('#verify')).toBeHidden();
+  await expect(page.locator('#verify-key')).toHaveValue('');
+  // An unsigned token has nothing to check.
+  await input(page).fill(token({}, { alg: 'none' }, ''));
+  await expect(page.locator('#token-details')).toBeVisible();
+  await expect(page.locator('#verify')).toBeHidden();
+});
+
+test('gzip data is decompressed and its JSON formatted', async ({ page }) => {
+  const button = page.locator('#decompress-button');
+  const pretty = page.locator('[data-option="prettyJson"]');
+  await format(page, 'base64').click();
+  await input(page).fill(gzipSync('{"id":12345678901234567890}').toString('base64'));
+  await expect(status(page)).toContainText('gzip');
+  await button.click();
+  await expect(output(page)).toHaveText('{"id":12345678901234567890}');
+  await expect(status(page)).toHaveText('Decompressed gzip');
+  await expect(button).toBeHidden();
+  await page.locator('#use-result-button').click();
+  await format(page, 'html').click();
+  await pretty.locator('input').check();
+  expect(await output(page).textContent()).toBe('{\n  "id": 12345678901234567890\n}');
+  await input(page).fill('text');
+  await expect(pretty).toBeHidden();
+  await format(page, 'base64').click();
+  await input(page).fill(gzipSync('some text').subarray(0, 20).toString('base64'));
+  await button.click();
+  await expect(status(page)).toContainText('damaged');
 });
 
 test('format pages work without JavaScript', async ({ browser, baseURL }) => {

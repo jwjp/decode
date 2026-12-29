@@ -2,13 +2,16 @@ import '@fontsource-variable/dm-sans/index.css';
 import '@fontsource/dm-mono/latin-400.css';
 import './style.css';
 import { copy, encodeFormats, formats, modeCopy } from './content.js';
-import { charsets, decoders } from './decoders.js';
+import { charsets, decoders, decodeText, parseToken } from './decoders.js';
+import { decompress } from './decompress.js';
 import { detectFormats } from './detect.js';
 import { byteEncoders, bytesToHex, encoders } from './encoders.js';
+import { formatJson, isJsonDocument } from './json.js';
 import { inspectJwt } from './jwt.js';
+import { canVerify, verifyJwt } from './jwt-verify.js';
 import { initialOptions, isOptionShown, optionControls } from './options.js';
 import { pageDescription, pageIntro, pagePath, pageTitle, parsePath } from './pages.js';
-import { createResultView } from './result-view.js';
+import { createResultView, setDotStatus } from './result-view.js';
 import { findSteps } from './steps.js';
 import { renderApp, renderGuide, renderHeading } from './template.js';
 import { showTokenDetails } from './token-details.js';
@@ -43,6 +46,10 @@ const options = initialOptions();
 let steps = [];
 let currentStep = 0;
 let pendingUpdate;
+// Goes up with every new result, so that slower work on an old one is dropped.
+let resultVersion = 0;
+// The key for checking a JWT. It is kept only in memory.
+const verification = { key: '', secretIsBase64: false };
 // Receives files dropped anywhere on the page. render() replaces it.
 let openFile;
 
@@ -151,6 +158,7 @@ function render() {
   const copyButton = $('#copy-button');
   const useResultButton = $('#use-result-button');
   const saveButton = $('#save-button');
+  const decompressButton = $('#decompress-button');
   const suggestions = $('#suggestions');
   const fileInput = $('#file-input');
 
@@ -164,7 +172,7 @@ function render() {
   function updateFormat() {
     const format = mode === 'encode' ? encodeFormats[selected][language] : formats.find((item) => item.id === selected)[language];
     input.placeholder = file ? t.fileLoaded(file.name) : format.placeholder;
-    for (const control of optionControls) {
+    for (const control of optionControls.filter(({ formats: used }) => used)) {
       $(`[data-option="${control.name}"]`).hidden = !isOptionShown(control, mode, selected);
     }
     $('#format-help').textContent = format.description + (mode === 'decode' && selected === 'jwt' ? ` ${t.signatureNote}` : '');
@@ -244,39 +252,102 @@ function render() {
     }));
   }
 
-  function updateResult() {
-    clearTimeout(pendingUpdate);
+  // Shows what the function returns, or the error or bytes that it throws.
+  function showResult(getText, message) {
+    resultVersion += 1;
     decoded = '';
     binary = null;
-    input.removeAttribute('aria-invalid');
-    $('#input-count').textContent = file
-      ? `${file.name} · ${t.byteCount(file.bytes.length)}`
-      : t.count(countCharacters(inputValue));
-    if (!inputValue && !file) {
-      view.showEmpty(m.outputEmpty);
-    } else {
-      try {
-        decoded = convert();
-        const hasBom = mode === 'decode' && decoded.startsWith('\uFEFF');
-        view.showText(decoded, hasBom ? `${m.success} · ${t.bomNote}` : m.success);
-      } catch (error) {
-        if (error.bytes) {
-          binary = { bytes: error.bytes, type: view.showBytes(error.bytes, options.charset) };
-          decoded = bytesToHex(error.bytes);
-        } else {
-          view.showError(t.errors[error.code] ?? m.error, m.failure);
-          input.setAttribute('aria-invalid', 'true');
-        }
+    let isJson = false;
+    try {
+      decoded = getText();
+      isJson = mode === 'decode' && selected !== 'jwt' && isJsonDocument(decoded);
+      if (isJson && options.prettyJson) decoded = formatJson(decoded);
+      const hasBom = mode === 'decode' && decoded.startsWith('\uFEFF');
+      view.showText(decoded, hasBom ? `${message} · ${t.bomNote}` : message);
+    } catch (error) {
+      if (error.bytes) {
+        binary = { bytes: error.bytes, type: view.showBytes(error.bytes, options.charset) };
+        decoded = bytesToHex(error.bytes);
+      } else {
+        view.showError(t.errors[error.code] ?? m.error, m.failure);
+        input.setAttribute('aria-invalid', 'true');
       }
     }
+    $('[data-option="prettyJson"]').hidden = !isJson;
+    updateResultControls();
+  }
+
+  function updateResultControls() {
     $('#output-count').textContent = binary ? t.byteCount(binary.bytes.length) : t.count(countCharacters(decoded));
     copyButton.disabled = !decoded;
     useResultButton.disabled = !decoded || Boolean(binary);
     saveButton.disabled = !decoded;
     setCopyLabel(t.copy, '⧉');
+    decompressButton.hidden = !binary?.type?.compression;
+    if (!decompressButton.hidden) decompressButton.textContent = t.decompress(binary.type.name);
+  }
+
+  async function decompressResult() {
+    const { bytes, type } = binary;
+    const version = resultVersion;
+    try {
+      const unpacked = await decompress(bytes, type.compression);
+      if (version !== resultVersion) return;
+      showResult(() => decodeText(unpacked, options.charset), t.decompressed(type.name));
+      input.focus();
+    } catch (error) {
+      if (version === resultVersion) view.setStatus('failure', t.errors[error.code] ?? m.error);
+    }
+  }
+
+  function updateTokenDetails() {
+    const token = mode === 'decode' && selected === 'jwt' && decoded ? parseToken(inputValue) : null;
+    showTokenDetails($('#token-details'), token ? inspectJwt(inputValue) : [], t, language);
+    $('#verify').hidden = !token || !canVerify(token);
+    if ($('#verify').hidden) return;
+    $('#verify-base64-option').hidden = !token.sections[0].value.alg.startsWith('HS');
+    updateVerification();
+  }
+
+  async function updateVerification() {
+    const version = resultVersion;
+    const { key, secretIsBase64 } = verification;
+    if (!key.trim()) {
+      setDotStatus($('#verify-status'), '', '');
+      return;
+    }
+    let outcome;
+    try {
+      const matches = await verifyJwt(inputValue, key, { secretIsBase64 });
+      outcome = matches ? ['success', t.verifyStates.match] : ['failure', t.verifyStates.mismatch];
+    } catch (error) {
+      outcome = ['warning', t.errors[error.code] ?? t.errors.invalidKey];
+    }
+    // The token or the key may have changed in the meantime.
+    if (version === resultVersion && key === verification.key && secretIsBase64 === verification.secretIsBase64) {
+      setDotStatus($('#verify-status'), ...outcome);
+    }
+  }
+
+  function updateResult() {
+    clearTimeout(pendingUpdate);
+    input.removeAttribute('aria-invalid');
+    $('#input-count').textContent = file
+      ? `${file.name} · ${t.byteCount(file.bytes.length)}`
+      : t.count(countCharacters(inputValue));
+    if (inputValue || file) {
+      showResult(convert, m.success);
+    } else {
+      resultVersion += 1;
+      decoded = '';
+      binary = null;
+      view.showEmpty(m.outputEmpty);
+      $('[data-option="prettyJson"]').hidden = true;
+      updateResultControls();
+    }
     updateSuggestions();
     updateSteps();
-    showTokenDetails($('#token-details'), mode === 'decode' && selected === 'jwt' && decoded ? inspectJwt(inputValue) : [], t, language);
+    updateTokenDetails();
   }
 
   function scheduleUpdate() {
@@ -288,6 +359,9 @@ function render() {
     copyButton.disabled = true;
     useResultButton.disabled = true;
     saveButton.disabled = true;
+    decompressButton.hidden = true;
+    // Drops work on the result of the earlier input.
+    resultVersion += 1;
     view.setStatus('', t.converting);
     pendingUpdate = setTimeout(updateResult, UPDATE_DELAY);
   }
@@ -365,13 +439,29 @@ function render() {
   $('#sample-button').addEventListener('click', () => {
     setInput(mode === 'encode' ? encodeFormats[selected][language].sample : formats.find((item) => item.id === selected)[language].sample);
   });
-  $('#clear-button').addEventListener('click', () => setInput(''));
+  $('#clear-button').addEventListener('click', () => {
+    verification.key = '';
+    $('#verify-key').value = '';
+    setInput('');
+  });
   $('#file-button').addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
     if (fileInput.files.length) openFile(fileInput.files[0]);
     // Lets the same file be chosen again.
     fileInput.value = '';
   });
+  $('#verify-key').value = verification.key;
+  $('#verify').open = Boolean(verification.key);
+  $('#verify-key').addEventListener('input', (event) => {
+    verification.key = event.target.value;
+    updateVerification();
+  });
+  $('#verify-base64').checked = verification.secretIsBase64;
+  $('#verify-base64').addEventListener('change', (event) => {
+    verification.secretIsBase64 = event.target.checked;
+    updateVerification();
+  });
+  decompressButton.addEventListener('click', decompressResult);
   saveButton.addEventListener('click', saveResult);
   useResultButton.addEventListener('click', () => setInput(decoded));
   copyButton.addEventListener('click', async () => {

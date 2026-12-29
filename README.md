@@ -19,15 +19,17 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 | JSON string | `"Hello\nworld"` | Quotes and escapes text as a JSON string |
 | Email text | `=?UTF-8?B?7ZWc6riA?=`, `Caf=C3=A9` | Quoted-printable body, or encoded words for a subject |
 | Punycode | `https://xn--bj0bj06e.kr/` | Converts the domain name in a domain, email address, or URL |
-| JWT / token | `header.payload.signature`, `payload.signature` | Decode only. Shows the header and payload of a 3-part JWT, or the first JSON object of a 2-part token. Does not verify signatures. |
+| JWT / token | `header.payload.signature`, `payload.signature` | Decode only. Shows the header and payload of a 3-part JWT, or the first JSON object of a 2-part token. |
 
 The decoders also accept text the way it is often copied: `xxd` and `hexdump -C` output, `{0x48, 0x69}`, `0b01001000`, `U+AC00`, `%uAC00`, Base64 ending in `%3D`, and JSON strings without their outer quotes.
 
 When you paste text, the tool suggests the formats it looks like (for input up to 100,000 characters). You choose which one to use.
 
-For a JWT, the issue, start, and expiry times are shown in your time zone, along with a warning if the token is expired or unsigned.
+For a JWT, the issue, start, and expiry times are shown in your time zone, along with a warning if the token is expired or unsigned. **Check the signature** compares it with a shared secret, a PEM public key, a JWK, or a key set (HS, RS, PS, and ES algorithms, and Ed25519). The key is not saved.
 
-URL, Base64, Hex, Binary, and quoted-printable input can also be read as EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, or Windows-1252 text. If the result is not text, its bytes are shown as hex, with a preview for PNG, JPEG, GIF, and WebP images. **Save** downloads the result as a file.
+URL, Base64, Hex, Binary, and quoted-printable input can also be read as EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, or Windows-1252 text. If the result is not text, its bytes are shown as hex, with a preview for PNG, JPEG, GIF, and WebP images. **Save** downloads the result as a file. gzip and zlib data can be decompressed, up to 50 MB.
+
+When the result is a JSON object or array, **Format JSON** indents it without changing any value, so long numbers keep every digit.
 
 **Open file**, or drop a file on the page, to use a file of up to 20 MB as the input. Base64, Hex, and Binary encoding keep every byte; other formats need UTF-8 text.
 

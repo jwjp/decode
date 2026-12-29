@@ -1,3 +1,4 @@
+import { formatJson } from './json.js';
 import { decodeLabel } from './punycode.js';
 
 // Text encodings that the byte-based formats, such as URL and Base64, can be read as.
@@ -7,7 +8,7 @@ function decodeError(code, details) {
   return Object.assign(new Error(code), { code, ...details });
 }
 
-function decodeText(bytes, charset = 'utf-8') {
+export function decodeText(bytes, charset = 'utf-8') {
   try {
     // ignoreBOM keeps a leading U+FEFF in the result instead of dropping it silently.
     return new TextDecoder(charset, { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -17,7 +18,7 @@ function decodeText(bytes, charset = 'utf-8') {
   }
 }
 
-function decodeBase64Bytes(input) {
+export function decodeBase64Bytes(input) {
   const normalized = input.replace(/^\s*data:[^,]*;base64,/i, '')
     // Base64 copied from a URL may still have its +, /, =, and line breaks percent-encoded.
     .replace(/%(?:2B|2F|3D|0A|0D)/gi, decodeURIComponent).replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
@@ -194,34 +195,6 @@ export function decodeJsonString(input) {
   }
 }
 
-// Indents JSON without rebuilding its values, so large integers keep every digit.
-// The source must already be valid JSON.
-function formatJson(source) {
-  const tokens = source.match(/"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g);
-  let depth = 0;
-  let result = '';
-  const newline = () => `\n${'  '.repeat(depth)}`;
-
-  tokens.forEach((token, index) => {
-    if (token === '{' || token === '[') {
-      depth += 1;
-      result += token;
-      if (tokens[index + 1] !== '}' && tokens[index + 1] !== ']') result += newline();
-    } else if (token === '}' || token === ']') {
-      depth -= 1;
-      if (tokens[index - 1] !== '{' && tokens[index - 1] !== '[') result += newline();
-      result += token;
-    } else if (token === ',') {
-      result += `,${newline()}`;
-    } else if (token === ':') {
-      result += ': ';
-    } else {
-      result += token[0] === '"' ? JSON.stringify(JSON.parse(token)) : token;
-    }
-  });
-  return result;
-}
-
 function decodeTokenJson(part) {
   const source = decodeBase64(part).replace(/^\uFEFF/, '');
   const value = JSON.parse(source);
@@ -231,7 +204,8 @@ function decodeTokenJson(part) {
 
 // Reads the header and payload of a 3-part JWT, or only the first part of a 2-part token.
 export function parseToken(input) {
-  const parts = input.trim().replace(/^(?:Authorization:\s*)?Bearer\s+/i, '').split('.');
+  // White space inside a token comes from line wrapping.
+  const parts = input.trim().replace(/^(?:Authorization:\s*)?Bearer\s+/i, '').replace(/\s/g, '').split('.');
   if (![2, 3].includes(parts.length) || !parts[0] || !parts[1]) {
     throw decodeError('invalidTokenParts');
   }
@@ -240,6 +214,8 @@ export function parseToken(input) {
     return {
       sections: (parts.length === 2 ? parts.slice(0, 1) : parts.slice(0, 2)).map(decodeTokenJson),
       signature: parts.at(-1),
+      // The text that the signature of a JWT covers.
+      signed: parts.slice(0, -1).join('.'),
     };
   } catch {
     throw decodeError('invalidTokenJson');

@@ -48,9 +48,9 @@ export function renderGuide(page, base) {
 }
 
 function renderOptions(t) {
-  return optionControls.map(({ name, label }) => (name === 'charset'
-    ? `<label class="option" data-option="${name}">${t[label]} <select id="${name}"></select></label>`
-    : `<label class="option" data-option="${name}"><input type="checkbox" id="${name}"> ${t[label]}</label>`)).join('');
+  return optionControls.map(({ name }) => (name === 'charset'
+    ? `<label class="option" data-option="${name}">${t[name]} <select id="${name}"></select></label>`
+    : `<label class="option" data-option="${name}"><input type="checkbox" id="${name}"> ${t[name]}</label>`)).join('');
 }
 
 export function renderApp({ page, selected, base }) {
@@ -88,7 +88,7 @@ export function renderApp({ page, selected, base }) {
           </div>
           <div class="format-grid" role="group" aria-label="${m.formatLabel}">${renderFormatCards(page.language, mode, selected)}</div>
 
-          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><div class="options">${renderOptions(t)}</div><div class="suggestions" id="suggestions" role="status"></div><button class="suggestion" id="all-steps-button" type="button" hidden></button><span class="keyboard-hint">${t.instant}</span></div>
+          <div class="editor-heading"><div><span class="section-kicker">02 / WORKSPACE</span><h2>${m.workspaceHeading}</h2></div><div class="options">${renderOptions(t)}</div><div class="suggestions" id="suggestions" role="status"></div><button class="suggestion" id="all-steps-button" type="button" hidden></button><button class="suggestion" id="decompress-button" type="button" hidden></button><span class="keyboard-hint">${t.instant}</span></div>
           <div class="editor-grid">
             <section class="editor-panel input-panel" aria-labelledby="input-title">
               <div class="panel-top"><div><span class="panel-index">IN / 01</span><h3 id="input-title">${t.input}</h3></div><button class="text-button" id="sample-button" type="button">${t.sample} <span aria-hidden="true">↗</span></button></div>
@@ -105,6 +105,13 @@ export function renderApp({ page, selected, base }) {
           <ol class="steps" id="steps" aria-label="${t.stepsLabel}" hidden></ol>
           <figure class="preview" id="preview" hidden></figure>
           <ul class="token-details" id="token-details" aria-label="${t.tokenDetails}" hidden></ul>
+          <details class="verify" id="verify" hidden>
+            <summary>${t.verify}</summary>
+            <label for="verify-key">${t.verifyKey}</label>
+            <textarea id="verify-key" rows="4" spellcheck="false" autocomplete="off" aria-describedby="verify-note"></textarea>
+            <div class="verify-row"><label class="option" id="verify-base64-option"><input type="checkbox" id="verify-base64"> ${t.verifyBase64}</label><span id="verify-status" role="status"></span></div>
+            <p id="verify-note">${t.verifyNote}</p>
+          </details>
           <div class="format-help" id="format-help"></div>
         </section>
 

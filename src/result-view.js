@@ -12,6 +12,18 @@ function shorten(text, note) {
   return `${text.slice(0, end)}\n\n${note}`;
 }
 
+export function setDotStatus(element, dotClass, message) {
+  // Leave an unchanged status alone so that screen readers do not repeat it on every keystroke.
+  if (element.textContent === message && element.firstChild?.className === `small-dot ${dotClass}`) return;
+  if (!message) {
+    element.replaceChildren();
+    return;
+  }
+  const dot = document.createElement('span');
+  dot.className = `small-dot ${dotClass}`;
+  element.replaceChildren(dot, document.createTextNode(message));
+}
+
 // Shows a result, its status, and an image preview. It holds no result of its own.
 export function createResultView(root, t) {
   const output = root.querySelector('#output');
@@ -19,13 +31,7 @@ export function createResultView(root, t) {
   const preview = root.querySelector('#preview');
   let previewUrl;
 
-  function setStatus(dotClass, message) {
-    // Leave an unchanged status alone so that screen readers do not repeat it on every keystroke.
-    if (status.textContent === message && status.firstChild.className === `small-dot ${dotClass}`) return;
-    const dot = document.createElement('span');
-    dot.className = `small-dot ${dotClass}`;
-    status.replaceChildren(dot, document.createTextNode(message));
-  }
+  const setStatus = (dotClass, message) => setDotStatus(status, dotClass, message);
 
   function show(text, { empty = false, error = false } = {}) {
     output.textContent = text;
