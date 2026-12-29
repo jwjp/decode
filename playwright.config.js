@@ -10,9 +10,13 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}/decode/`,
     locale: 'en-US',
-    // Set PLAYWRIGHT_CHANNEL to msedge or chrome to use an installed browser.
-    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
   },
+  projects: [
+    // Set PLAYWRIGHT_CHANNEL to msedge or chrome to use an installed browser.
+    { name: 'chromium', use: { browserName: 'chromium', channel: process.env.PLAYWRIGHT_CHANNEL || undefined } },
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
   // Tests run against the production build, which has the Content Security Policy.
   webServer: {
     command: 'npm run test:serve',

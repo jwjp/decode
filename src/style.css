@@ -55,7 +55,7 @@ h2{font-size:17px;line-height:1.2;margin:0;letter-spacing:-.04em}
 .input-panel:has(#input:focus-visible){outline:2px solid #a9ea4b;outline-offset:1px}
 .output-panel{background:#17222c;border-color:#354b40}
 .panel-top,.panel-bottom{display:flex;align-items:center;justify-content:space-between;padding:17px 19px}
-.panel-top{height:54px;flex:none;border-bottom:1px solid #303e4c}
+.panel-top{height:54px;padding-top:0;padding-bottom:0;flex:none;border-bottom:1px solid #303e4c}
 .panel-top>div{display:flex;align-items:center;gap:13px}
 .text-button:disabled{opacity:.45;cursor:not-allowed}
 .panel-index{color:#8596a5;font-size:10px}

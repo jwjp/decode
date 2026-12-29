@@ -24,8 +24,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps --only-shell chromium
-      # Builds dist and tests it, so only a site that passed is published.
-      - run: npm run test:e2e
+      # Builds dist and tests it, so only a site that passed is published. Pull requests also test Firefox and WebKit.
+      - run: npm run test:e2e -- --project=chromium
       # Not in the deployment job: a fresh artifact is sometimes not found yet, and running a failed
       # deployment again must not upload a second one.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
