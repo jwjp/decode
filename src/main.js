@@ -494,3 +494,8 @@ window.addEventListener('drop', (event) => {
 });
 
 render();
+
+// Keeps the files of the site for use without a connection.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => { /* The site works without it. */ });
+}

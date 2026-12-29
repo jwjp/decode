@@ -37,6 +37,8 @@ URL, Base64, Hex, Binary, Quoted-printable 입력은 EUC-KR, Shift_JIS, GB18030,
 
 형식마다 [/decode/ko/base64/](https://jiwon.io/decode/ko/base64/)처럼 별도 주소가 있습니다. 인코더는 [/decode/ko/base64/encode/](https://jiwon.io/decode/ko/base64/encode/)처럼 뒤에 `encode/`가 붙습니다. 입력한 텍스트는 주소에 넣지 않습니다.
 
+한 번 방문한 뒤에는 인터넷 연결 없이도 사용할 수 있고, 지원하는 브라우저에서는 앱으로 설치할 수 있습니다. 사이트 파일만 저장하며 입력한 텍스트는 저장하지 않습니다.
+
 **Decode / Encode** 스위치로 변환 방향을 선택할 수 있습니다. JWT 인코딩은 사용 가능한 토큰을 만들려면 서명이 필요하므로 제공하지 않습니다.
 
 ## 로컬 실행
