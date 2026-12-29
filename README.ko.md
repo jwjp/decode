@@ -19,15 +19,17 @@
 | JSON 문자열 | `"Hello\nworld"` | 텍스트를 JSON 문자열로 이스케이프 |
 | 이메일 문자 | `=?UTF-8?B?7ZWc6riA?=`, `=ED=95=9C` | Quoted-printable 본문이나 제목용 인코딩으로 변환 |
 | Punycode | `https://xn--bj0bj06e.kr/` | 도메인, 이메일 주소, URL의 도메인 부분을 변환 |
-| JWT / 토큰 | `header.payload.signature`, `payload.signature` | 디코딩 전용. 3부분 JWT는 Header와 Payload, 2부분 토큰은 첫 JSON 표시. 서명은 검증하지 않음. |
+| JWT / 토큰 | `header.payload.signature`, `payload.signature` | 디코딩 전용. 3부분 JWT는 Header와 Payload, 2부분 토큰은 첫 JSON 표시. |
 
 흔히 복사하는 모양도 그대로 디코딩합니다. `xxd`와 `hexdump -C` 출력, `{0x48, 0x69}`, `0b01001000`, `U+AC00`, `%uAC00`, `%3D`로 끝나는 Base64, 바깥 따옴표가 없는 JSON 문자열을 지원합니다.
 
 텍스트를 붙여넣으면 어울리는 형식을 추천합니다(입력 10만 자까지). 어떤 형식을 쓸지는 직접 선택합니다.
 
-JWT는 발급, 사용 시작, 만료 시간을 현지 시간으로 표시하고, 만료되었거나 서명이 없으면 알려줍니다.
+JWT는 발급, 사용 시작, 만료 시간을 현지 시간으로 표시하고, 만료되었거나 서명이 없으면 알려줍니다. **서명 확인**에서는 비밀 키, PEM 공개 키, JWK, 키 목록으로 서명을 확인할 수 있습니다(HS, RS, PS, ES 계열과 Ed25519). 키는 저장하지 않습니다.
 
-URL, Base64, Hex, Binary, Quoted-printable 입력은 EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, Windows-1252 텍스트로도 읽을 수 있습니다. 결과가 텍스트가 아니면 바이트를 Hex로 표시하고, PNG·JPEG·GIF·WebP 이미지는 미리 보여줍니다. **저장** 버튼으로 결과를 파일로 내려받을 수 있습니다.
+URL, Base64, Hex, Binary, Quoted-printable 입력은 EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, Windows-1252 텍스트로도 읽을 수 있습니다. 결과가 텍스트가 아니면 바이트를 Hex로 표시하고, PNG·JPEG·GIF·WebP 이미지는 미리 보여줍니다. **저장** 버튼으로 결과를 파일로 내려받을 수 있습니다. gzip과 zlib 데이터는 50MB까지 압축을 풀 수 있습니다.
+
+결과가 JSON 객체나 배열이면 **JSON 정리**로 들여쓰기를 넣을 수 있습니다. 값은 바꾸지 않으므로 긴 숫자도 그대로 유지됩니다.
 
 **파일 열기**를 누르거나 페이지에 파일을 끌어다 놓으면 20MB까지 입력으로 쓸 수 있습니다. Base64, Hex, Binary 인코딩은 바이트를 그대로 변환하고, 나머지 형식은 UTF-8 텍스트 파일만 읽습니다.
 

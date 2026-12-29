@@ -111,7 +111,7 @@ export const guides = {
       title: 'What is Base64?',
       paragraphs: [
         'Base64 writes any data with 64 safe characters, so it can travel through email, JSON, or a URL. It is not encryption: anyone can decode it.',
-        'Base64URL, which uses - and _, and data URLs are accepted too. If the data is an image, you can preview it and save it as a file.',
+        'Base64URL, which uses - and _, and data URLs are accepted too. Images can be previewed and saved, and gzip or zlib data can be decompressed.',
       ],
       result: 'Hello, world!',
     },
@@ -120,7 +120,7 @@ export const guides = {
       title: 'Base64란?',
       paragraphs: [
         'Base64는 모든 데이터를 안전한 문자 64개로 적는 방식입니다. 이메일, JSON, URL에 데이터를 담을 때 씁니다. 암호화가 아니므로 누구나 디코딩할 수 있습니다.',
-        '-와 _를 쓰는 Base64URL과 data URL도 지원합니다. 데이터가 이미지면 미리 보고 파일로 저장할 수 있습니다.',
+        '-와 _를 쓰는 Base64URL과 data URL도 지원합니다. 이미지는 미리 보고 저장할 수 있고, gzip이나 zlib 데이터는 압축을 풀 수 있습니다.',
       ],
       result: '안녕하세요',
     },
@@ -251,7 +251,7 @@ export const guides = {
       title: 'What is inside a JWT?',
       paragraphs: [
         'A JSON Web Token has three parts separated by dots: a header, a payload, and a signature. The first two are Base64URL-encoded JSON, so anyone who has the token can read them.',
-        'This tool shows the issue and expiry times in your time zone and warns about unsigned tokens. It does not verify the signature, so do not treat a decoded token as trusted.',
+        'This tool shows the issue and expiry times in your time zone and warns about unsigned tokens. To check the signature, enter the shared secret or the public key (PEM or JWK) under "Check the signature". Until then, do not trust what the token says.',
       ],
       result: '{\n  "alg": "none",\n  "typ": "JWT"\n}\n\n{\n  "sub": "1234567890",\n  "name": "Jane Doe"\n}',
     },
@@ -260,7 +260,7 @@ export const guides = {
       title: 'JWT에는 무엇이 들어 있나요?',
       paragraphs: [
         'JSON Web Token은 점으로 구분된 헤더, 페이로드, 서명으로 이루어집니다. 앞의 두 부분은 Base64URL로 인코딩한 JSON이라서 토큰을 가진 사람은 누구나 읽을 수 있습니다.',
-        '발급 시간과 만료 시간을 현지 시간으로 보여주고, 서명이 없는 토큰이면 알려줍니다. 서명은 검증하지 않으므로 디코딩한 내용을 그대로 신뢰하지 마세요.',
+        '발급 시간과 만료 시간을 현지 시간으로 보여주고, 서명이 없는 토큰이면 알려줍니다. "서명 확인"에 비밀 키나 공개 키(PEM, JWK)를 넣으면 서명도 확인할 수 있습니다. 확인하기 전에는 내용을 그대로 신뢰하지 마세요.',
       ],
       result: '{\n  "alg": "none",\n  "typ": "JWT"\n}\n\n{\n  "sub": "1234567890",\n  "name": "Jane Doe"\n}',
     },

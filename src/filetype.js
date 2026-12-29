@@ -5,7 +5,11 @@ const signatures = [
   { name: 'WebP', extension: 'webp', mime: 'image/webp', bytes: [0x57, 0x45, 0x42, 0x50], offset: 8 },
   { name: 'PDF', extension: 'pdf', mime: 'application/pdf', bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] },
   { name: 'ZIP', extension: 'zip', mime: 'application/zip', bytes: [0x50, 0x4b, 0x03, 0x04] },
-  { name: 'gzip', extension: 'gz', mime: 'application/gzip', bytes: [0x1f, 0x8b] },
+  { name: 'gzip', extension: 'gz', mime: 'application/gzip', bytes: [0x1f, 0x8b], compression: 'gzip' },
+  // The second byte of zlib data depends on the compression level.
+  ...[0x01, 0x5e, 0x9c, 0xda].map((level) => (
+    { name: 'zlib', extension: 'zlib', mime: 'application/zlib', bytes: [0x78, level], compression: 'deflate' }
+  )),
 ];
 
 // Returns the file type that the bytes start with, or null if it is not a known one.
