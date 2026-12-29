@@ -158,6 +158,7 @@ function render() {
   const copyButton = $('#copy-button');
   const useResultButton = $('#use-result-button');
   const saveButton = $('#save-button');
+  const allStepsButton = $('#all-steps-button');
   const decompressButton = $('#decompress-button');
   const suggestions = $('#suggestions');
   const fileInput = $('#file-input');
@@ -191,21 +192,31 @@ function render() {
     updateResult();
   }
 
-  // Several formats can fit the same text, so suggest them instead of switching automatically.
-  function updateSuggestions() {
-    const detected = mode === 'decode' && inputValue.length <= INSTANT_LIMIT ? detectFormats(inputValue) : [];
-    const found = detected.length && !steps.length ? findSteps(inputValue, options) : [];
-    const ids = detected[0] === selected ? [] : detected.filter((id) => id !== selected).slice(0, MAX_SUGGESTIONS);
-    const canDecodeAll = found.length > 1;
-    $('.keyboard-hint').hidden = ids.length > 0 || canDecodeAll;
-    const allButton = $('#all-steps-button');
-    allButton.hidden = !canDecodeAll;
-    allButton.textContent = t.decodeAll(found.length);
-    allButton.onclick = () => {
+  async function offerAllSteps() {
+    const version = resultVersion;
+    const found = await findSteps(inputValue, options);
+    if (version !== resultVersion) return;
+    // One step that also decompresses does more than the format alone.
+    allStepsButton.hidden = found.length < 2 && !found[0]?.unpack;
+    if (allStepsButton.hidden) return;
+    $('.keyboard-hint').hidden = true;
+    allStepsButton.textContent = t.decodeAll(found.length);
+    allStepsButton.onclick = () => {
+      // Long input may have changed without a new result yet.
+      if (found[0].input !== inputValue) return;
       steps = found;
       showStep(found.length - 1);
       input.focus();
     };
+  }
+
+  // Several formats can fit the same text, so suggest them instead of switching automatically.
+  function updateSuggestions() {
+    const detected = mode === 'decode' && inputValue.length <= INSTANT_LIMIT ? detectFormats(inputValue) : [];
+    const ids = detected[0] === selected ? [] : detected.filter((id) => id !== selected).slice(0, MAX_SUGGESTIONS);
+    $('.keyboard-hint').hidden = ids.length > 0;
+    if (detected.length && !steps.length) offerAllSteps();
+    else allStepsButton.hidden = true;
     // Unchanged suggestions stay in place so that screen readers do not repeat them.
     if (suggestions.dataset.ids === ids.join()) return;
     suggestions.dataset.ids = ids.join();
@@ -287,14 +298,14 @@ function render() {
     if (!decompressButton.hidden) decompressButton.textContent = t.decompress(binary.type.name);
   }
 
-  async function decompressResult() {
+  async function decompressResult({ focus = true } = {}) {
     const { bytes, type } = binary;
     const version = resultVersion;
     try {
       const unpacked = await decompress(bytes, type.compression);
       if (version !== resultVersion) return;
       showResult(() => decodeText(unpacked, options.charset), t.decompressed(type.name));
-      input.focus();
+      if (focus) input.focus();
     } catch (error) {
       if (version === resultVersion) view.setStatus('failure', t.errors[error.code] ?? m.error);
     }
@@ -348,6 +359,7 @@ function render() {
     updateSuggestions();
     updateSteps();
     updateTokenDetails();
+    if (steps[currentStep]?.unpack && binary) decompressResult({ focus: false });
   }
 
   function scheduleUpdate() {
@@ -425,10 +437,15 @@ function render() {
     const control = $(`#${name}`);
     const property = name === 'charset' ? 'value' : 'checked';
     control[property] = options[name];
-    control.addEventListener('change', () => {
+    control.addEventListener('change', async () => {
       options[name] = control[property];
       // An option can change the result of any step, so follow the text again from the start.
-      if (steps.length) steps = findSteps(steps[0].input, options);
+      if (steps.length) {
+        const version = inputVersion;
+        const found = await findSteps(steps[0].input, options);
+        if (version !== inputVersion) return;
+        steps = found;
+      }
       if (steps.length) showStep(Math.min(currentStep, steps.length - 1));
       else updateResult();
     });
@@ -461,7 +478,7 @@ function render() {
     verification.secretIsBase64 = event.target.checked;
     updateVerification();
   });
-  decompressButton.addEventListener('click', decompressResult);
+  decompressButton.addEventListener('click', () => decompressResult());
   saveButton.addEventListener('click', saveResult);
   useResultButton.addEventListener('click', () => setInput(decoded));
   copyButton.addEventListener('click', async () => {

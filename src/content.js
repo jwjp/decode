@@ -15,6 +15,11 @@ export const formats = [
     ko: { name: 'Base64', description: 'Base64, Base64URL, Base64 data URL을 텍스트나 파일로 변환합니다.', sample: '7JWI64WV7ZWY7IS47JqU', placeholder: 'SGVsbG8sIHdvcmxkIQ==' },
   },
   {
+    id: 'base32', code: '32',
+    en: { name: 'Base32', description: 'Decode Base32 as text or bytes. Lowercase letters, spaces, and missing padding are fine.', sample: 'JBSWY3DPFQQHO33SNRSCC===', placeholder: 'JBSWY3DPFQQHO33SNRSCC===' },
+    ko: { name: 'Base32', description: 'Base32를 텍스트나 바이트로 변환합니다. 소문자, 공백, 생략된 =도 읽습니다.', sample: '5WKZZ2VYQA======', placeholder: 'JBSWY3DPFQQHO33SNRSCC===' },
+  },
+  {
     id: 'html', code: '&;',
     en: { name: 'HTML entities', description: 'Convert named and numeric HTML entities into characters.', sample: '&lt;h1&gt;Hello &amp; world&lt;/h1&gt;', placeholder: '&lt;div&gt;Hello &amp; world&lt;/div&gt;' },
     ko: { name: 'HTML 엔티티', description: '이름 및 숫자 HTML 엔티티를 문자로 바꿉니다.', sample: '&lt;h1&gt;Hello &amp; 안녕&lt;/h1&gt;', placeholder: '&lt;div&gt;Hello &amp; world&lt;/div&gt;' },
@@ -63,6 +68,10 @@ export const encodeFormats = {
   base64: {
     en: { description: 'Encode UTF-8 text or a file as Base64 or Base64URL.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
     ko: { description: 'UTF-8 텍스트나 파일을 Base64 또는 Base64URL로 인코딩합니다.', sample: '안녕하세요', placeholder: '안녕하세요' },
+  },
+  base32: {
+    en: { description: 'Encode UTF-8 text or a file as Base32.', sample: 'Hello, world!', placeholder: 'Hello, world!' },
+    ko: { description: 'UTF-8 텍스트나 파일을 Base32로 인코딩합니다.', sample: '한글', placeholder: '한글' },
   },
   html: {
     en: { description: 'Escape &, <, >, quotation marks, and apostrophes as HTML entities.', sample: '<h1>Hello & world</h1>', placeholder: '<div>Hello & world</div>' },
@@ -119,7 +128,7 @@ export const copy = {
     claims: { iat: 'Issued', nbf: 'Valid from', exp: 'Expires' },
     claimStates: { expired: 'Expired', valid: 'Not expired', notYetValid: 'Not valid yet', milliseconds: 'Looks like milliseconds. JWT times must be in seconds.', invalid: 'Not a number, so it cannot be read as a time.' },
     unsigned: 'Unsigned token (alg: none). Anyone can change its contents.', emptySignature: 'The signature is empty.',
-    suggestion: 'Looks like', decodeAll: (count) => `Decode all ${count} steps`, stepsLabel: 'Decoding steps', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', spaceAsPlus: 'Write spaces as +', urlSafe: 'Base64URL (no padding)', surrogatePairs: 'JSON and Java style (\\uD83D\\uDC4B)', separateBytes: 'Spaces between bytes', emailHeader: 'For an email subject', prettyJson: 'Format JSON',
+    suggestion: 'Looks like', decodeAll: (count) => (count === 1 ? 'Decode and decompress' : `Decode all ${count} steps`), stepsLabel: 'Decoding steps', useResult: 'Use as input', plusAsSpace: 'Treat + as a space', spaceAsPlus: 'Write spaces as +', urlSafe: 'Base64URL (no padding)', surrogatePairs: 'JSON and Java style (\\uD83D\\uDC4B)', separateBytes: 'Spaces between bytes', emailHeader: 'For an email subject', prettyJson: 'Format JSON',
     decompress: (name) => `Decompress ${name}`, decompressed: (name) => `Decompressed ${name}`,
     verify: 'Check the signature', verifyKey: 'Secret, PEM public key, or JWK', verifyBase64: 'The secret is Base64', verifyNote: 'The key stays in this page and is not saved.',
     verifyStates: { match: 'The signature matches this key.', mismatch: 'The signature does not match this key.' }, converting: 'Converting…',
@@ -133,6 +142,7 @@ export const copy = {
     count: (value) => `${value} ${value === 1 ? 'character' : 'characters'}`,
     errors: {
       invalidBase64: 'Enter valid Base64 or Base64URL text.',
+      invalidBase32: 'Enter valid Base32 text: letters A to Z and digits 2 to 7.',
       invalidUrl: 'Invalid URL encoding. Check the hex digits after each % sign.',
       invalidUnicodeEscape: 'Check the Unicode escape format. Example: \\u0041 or \\u{1F600}',
       invalidCodePoint: 'Invalid Unicode code point.',
@@ -154,7 +164,7 @@ export const copy = {
       unsupportedAlgorithm: 'This browser cannot check this kind of signature.',
       fileTooLarge: 'This file is over 20 MB.',
       fileUnreadable: 'Could not read this file.',
-      fileNotText: 'This file is not UTF-8 text. Base64, Hex, and Binary encoding can read any file.',
+      fileNotText: 'This file is not UTF-8 text. Base64, Base32, Hex, and Binary encoding can read any file.',
     },
   },
   ko: {
@@ -172,7 +182,7 @@ export const copy = {
     claims: { iat: '발급', nbf: '사용 시작', exp: '만료' },
     claimStates: { expired: '만료됨', valid: '만료 전', notYetValid: '아직 사용할 수 없음', milliseconds: '밀리초로 보입니다. JWT 시간은 초 단위여야 합니다.', invalid: '숫자가 아니어서 시간으로 읽을 수 없습니다.' },
     unsigned: '서명이 없는 토큰입니다(alg: none). 누구나 내용을 바꿀 수 있습니다.', emptySignature: '서명이 비어 있습니다.',
-    suggestion: '추천 형식', decodeAll: (count) => `${count}단계 모두 풀기`, stepsLabel: '디코딩 단계', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', spaceAsPlus: '공백을 +로 표시', urlSafe: 'Base64URL (= 생략)', surrogatePairs: 'JSON·Java 방식 (\\uD83D\\uDC4B)', separateBytes: '바이트 사이에 공백', emailHeader: '이메일 제목용', prettyJson: 'JSON 정리',
+    suggestion: '추천 형식', decodeAll: (count) => (count === 1 ? '디코딩하고 압축 풀기' : `${count}단계 모두 풀기`), stepsLabel: '디코딩 단계', useResult: '결과를 입력으로', plusAsSpace: '+를 공백으로 변환', spaceAsPlus: '공백을 +로 표시', urlSafe: 'Base64URL (= 생략)', surrogatePairs: 'JSON·Java 방식 (\\uD83D\\uDC4B)', separateBytes: '바이트 사이에 공백', emailHeader: '이메일 제목용', prettyJson: 'JSON 정리',
     decompress: (name) => `${name} 압축 풀기`, decompressed: (name) => `${name} 압축 해제 완료`,
     verify: '서명 확인', verifyKey: '비밀 키, PEM 공개 키, JWK', verifyBase64: '비밀 키가 Base64임', verifyNote: '키는 이 페이지 안에서만 쓰고 저장하지 않습니다.',
     verifyStates: { match: '서명이 이 키와 일치합니다.', mismatch: '서명이 이 키와 일치하지 않습니다.' }, converting: '변환 중…',
@@ -186,6 +196,7 @@ export const copy = {
     count: (value) => `${value} 문자`,
     errors: {
       invalidBase64: '올바른 Base64 형식이 아닙니다.',
+      invalidBase32: '올바른 Base32 형식이 아닙니다. A~Z와 2~7만 쓸 수 있습니다.',
       invalidUrl: '잘못된 URL 인코딩입니다. % 뒤의 16진수 값을 확인하세요.',
       invalidUnicodeEscape: 'Unicode 이스케이프 형식을 확인하세요. 예: \\uD55C 또는 \\u{1F600}',
       invalidCodePoint: '유효하지 않은 Unicode 코드 포인트입니다.',
@@ -207,7 +218,7 @@ export const copy = {
       unsupportedAlgorithm: '이 브라우저에서는 확인할 수 없는 서명 방식입니다.',
       fileTooLarge: '파일이 20MB보다 큽니다.',
       fileUnreadable: '파일을 읽을 수 없습니다.',
-      fileNotText: 'UTF-8 텍스트 파일이 아닙니다. Base64, Hex, Binary 인코딩은 모든 파일을 읽을 수 있습니다.',
+      fileNotText: 'UTF-8 텍스트 파일이 아닙니다. Base64, Base32, Hex, Binary 인코딩은 모든 파일을 읽을 수 있습니다.',
     },
   },
 };

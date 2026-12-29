@@ -125,6 +125,26 @@ export const guides = {
       result: '안녕하세요',
     },
   },
+  base32: {
+    en: {
+      intro: 'Decode Base32 to text or bytes, or encode text and files as Base32, in your browser.',
+      title: 'What is Base32?',
+      paragraphs: [
+        'Base32 writes data with the letters A to Z and the digits 2 to 7. It is longer than Base64, but it does not depend on uppercase and lowercase, so it is easier to read aloud and type.',
+        'Setup keys for two-step login apps are Base32. They are random bytes, not text, so the result is shown as hex. Such a key works like a password: keep it private.',
+      ],
+      result: 'Hello, world!',
+    },
+    ko: {
+      intro: 'Base32를 텍스트나 바이트로 디코딩하거나, 텍스트와 파일을 Base32로 인코딩하세요. 브라우저 안에서 처리됩니다.',
+      title: 'Base32란?',
+      paragraphs: [
+        'Base32는 데이터를 영문자 A~Z와 숫자 2~7로 적는 방식입니다. Base64보다 길지만 대소문자를 구분하지 않아서 읽거나 옮겨 적기 쉽습니다.',
+        '2단계 인증 앱의 설정 키가 Base32입니다. 텍스트가 아니라 무작위 바이트라서 결과는 Hex로 표시됩니다. 이 키는 비밀번호와 같으니 다른 사람에게 보여주지 마세요.',
+      ],
+      result: '한글',
+    },
+  },
   html: {
     en: {
       intro: 'Turn HTML entities into characters, or escape text for HTML, in your browser.',

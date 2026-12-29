@@ -81,6 +81,20 @@ test('all steps of nested encodings can be decoded at once and revisited', async
   await expect(page.locator('#all-steps-button')).toBeHidden();
 });
 
+test('compressed text is decoded in one go', async ({ page }) => {
+  await input(page).fill(encodeURIComponent(gzipSync('%ED%95%9C').toString('base64')));
+  await page.locator('#all-steps-button').click();
+  await expect(output(page)).toHaveText('한');
+  await expect(page.locator('#steps button')).toHaveCount(3);
+  await page.locator('#steps button').nth(1).click();
+  await expect(output(page)).toHaveText('%ED%95%9C');
+  await expect(status(page)).toHaveText('Decompressed gzip');
+  await expect(page.locator('#steps button').nth(1)).toBeFocused();
+  // The step stays decompressed when the page is drawn again.
+  await page.locator('[data-language="ko"]').click();
+  await expect(output(page)).toHaveText('%ED%95%9C');
+});
+
 test('changing an option updates every step', async ({ page }) => {
   const steps = page.locator('#steps button');
   await input(page).fill('a%2Bb%252Bc+d');
@@ -398,7 +412,7 @@ test('the address follows the format and language but never the text', async ({ 
 test('every page in the sitemap exists', async ({ request, baseURL }) => {
   const sitemap = await (await request.get('sitemap.xml')).text();
   const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
-  expect(paths).toHaveLength(42);
+  expect(paths).toHaveLength(46);
   for (const path of paths) {
     const html = await (await request.get(new URL(path, baseURL).href)).text();
     expect(html).toContain(`rel="canonical" href="https://jiwon.io${path}"`);
