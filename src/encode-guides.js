@@ -141,5 +141,40 @@ export const encodeGuides = {
         'JSON 안에 다른 JSON을 문자열로 넣으려면, 안쪽 JSON을 여기에 붙여넣고 결과를 값으로 사용하세요.',
       ],
     },
+  },  'quoted-printable': {
+    en: {
+      intro: 'Encode text as a quoted-printable email body or as an encoded email subject, in your browser.',
+      title: 'Email body or subject?',
+      paragraphs: [
+        'For a body, use the text as it is and send it with the headers Content-Type: text/plain; charset=UTF-8 and Content-Transfer-Encoding: quoted-printable. Lines are kept within 76 characters.',
+        'For a subject or a name, turn on "For an email subject". The text becomes one or more =?UTF-8?B?…?= words, and each new line starts with a space. Text that is already ASCII needs no encoding.',
+      ],
+    },
+    ko: {
+      intro: '텍스트를 Quoted-printable 이메일 본문이나 =?UTF-8?B?…?= 형식의 제목으로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: '본문인가요, 제목인가요?',
+      paragraphs: [
+        '본문은 결과를 그대로 쓰고 Content-Type: text/plain; charset=UTF-8과 Content-Transfer-Encoding: quoted-printable 헤더를 함께 보내세요. 한 줄은 76자를 넘지 않습니다.',
+        '제목이나 이름은 "이메일 제목용"을 켜세요. =?UTF-8?B?…?= 단어로 바뀌며, 길면 공백으로 시작하는 새 줄로 이어집니다. ASCII 텍스트는 인코딩할 필요가 없어서 그대로 둡니다.',
+      ],
+    },
+  },
+  punycode: {
+    en: {
+      intro: 'Convert an international domain name to its xn-- form, in your browser.',
+      title: 'When do I need the xn-- form?',
+      paragraphs: [
+        'Browsers convert domain names for you, but DNS records, server settings, and certificate requests usually need the ASCII form.',
+        'Enter one domain, email address, or URL per line. Only the domain changes, and uppercase letters become lowercase. Encode the path of a URL with the URL encoder.',
+      ],
+    },
+    ko: {
+      intro: '한글 도메인을 xn--으로 시작하는 Punycode로 바꾸세요. 브라우저 안에서 처리됩니다.',
+      title: 'xn-- 형식은 언제 필요한가요?',
+      paragraphs: [
+        '브라우저 주소창에서는 알아서 바뀌지만, DNS 레코드, 서버 설정, 인증서 신청에는 보통 xn-- 형식을 적어야 합니다.',
+        '한 줄에 도메인, 이메일 주소, URL을 하나씩 넣으세요. 도메인 부분만 바뀌고 영문 대문자는 소문자가 됩니다. URL 경로는 URL 인코더로 바꾸세요.',
+      ],
+    },
   },
 };

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { charsets, decodeUrl, decodeUnicode, decodeBase64, decodeHex, decodeBinary, decodeJsonString, decodeJwt } from './decoders.js';
+import {
+  charsets, decodeBase64, decodeBinary, decodeHex, decodeJsonString, decodeJwt, decodePunycode, decodeQuotedPrintable, decodeUnicode, decodeUrl,
+} from './decoders.js';
 
 test('URL decoding: UTF-8, plus signs, and invalid percent escapes', () => {
   assert.equal(decodeUrl('%ED%95%9C+%EA%B8%80'), '한 글');
@@ -144,4 +146,32 @@ test('token JSON keeps exact numbers and matches JSON.stringify formatting', () 
   assert.equal(decodeJwt(toToken(JSON.stringify(value))), JSON.stringify(value, null, 2));
   assert.equal(decodeJwt(toToken('{"a":"\\uD55C"}')), '{\n  "a": "한"\n}');
   assert.equal(decodeJwt(toToken('{ }')), '{}');
+});
+
+test('quoted-printable bodies', () => {
+  assert.equal(decodeQuotedPrintable('Caf=C3=A9 =3D 100=\r\n% a=b'), 'Café = 100% a=b');
+  assert.equal(decodeQuotedPrintable('soft =  \nbreak='), 'soft break');
+  assert.equal(decodeQuotedPrintable('=ed=95=9c'), '한');
+  assert.equal(decodeQuotedPrintable('=C7=D1 글', { charset: 'euc-kr' }), '한 글');
+  assert.throws(() => decodeQuotedPrintable('=C7=D1'), { code: 'invalidText' });
+});
+
+test('encoded words of email headers', () => {
+  assert.equal(decodeQuotedPrintable('Subject: Re: =?UTF-8?Q?Caf=C3=A9_menu?= <a@b.c>'), 'Subject: Re: Café menu <a@b.c>');
+  assert.equal(decodeQuotedPrintable('=?EUC-KR?B?x9E=?= =?ks_c_5601-1987?B?sdvH?=\r\n =?euc-kr?Q?=D1?='), '한글한');
+  // A character may be split between words.
+  assert.equal(decodeQuotedPrintable('=?utf-8?B?7ZU=?=\r\n\t=?utf-8*ko?Q?=9C?= x'), '한 x');
+  assert.equal(decodeQuotedPrintable('=?utf-8?Q??=a'), 'a');
+  assert.throws(() => decodeQuotedPrintable('=?nope?B?YQ==?='), { code: 'unknownCharset' });
+});
+
+test('Punycode decoding', () => {
+  assert.equal(decodePunycode('https://www.xn--bj0bj06e.kr/xn, me@XN--BCHER-KVA.example'), 'https://www.한글.kr/xn, me@bücher.example');
+  assert.equal(decodePunycode('example.com'), 'example.com');
+  // From RFC 3492.
+  assert.equal(decodePunycode('xn--ihqwcrb4cv8a8dqg056pqjye'), '他们为什么不说中文');
+  assert.equal(decodePunycode('xn--MajiKoi5-783gue6qz075azm5e'), 'majiでkoiする5秒前');
+  for (const input of ['xn--', 'xn--a', 'xn--abc-', 'xn--99999999', `xn--${'9'.repeat(300)}`]) {
+    assert.throws(() => decodePunycode(input), { code: 'invalidPunycode' }, input);
+  }
 });

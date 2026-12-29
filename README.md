@@ -11,12 +11,14 @@ English is the default language. Use the **EN / 한국어** switch to change lan
 | Format | Decode example | Encode support |
 | --- | --- | --- |
 | URL | `%ED%95%9C+%EA%B8%80` | Percent encoding; spaces become `+` or `%20`. When decoding, you can choose whether `+` means a space |
-| Unicode | `\uD55C\uAE00` | Escapes non-ASCII characters, controls, and backslashes |
+| Unicode | `\uD55C\uAE00` | Escapes non-ASCII characters, controls, and backslashes, with `\u{1F44B}` or JSON and Java style pairs for emoji |
 | Base64 | `7ZWc6riA` | Encodes UTF-8 text as Base64 or Base64URL |
 | HTML entities | `&lt;div&gt;` | Escapes `&`, `<`, `>`, quotes, and apostrophes |
-| Hex | `48 65 6C 6C 6F` | Encodes UTF-8 bytes as hexadecimal pairs |
-| Binary | `01001000 01101001` | Encodes UTF-8 bytes as 8-bit groups |
+| Hex | `48 65 6C 6C 6F` | Encodes UTF-8 bytes as hexadecimal pairs, with or without spaces |
+| Binary | `01001000 01101001` | Encodes UTF-8 bytes as 8-bit groups, with or without spaces |
 | JSON string | `"Hello\nworld"` | Quotes and escapes text as a JSON string |
+| Email text | `=?UTF-8?B?7ZWc6riA?=`, `Caf=C3=A9` | Quoted-printable body, or encoded words for a subject |
+| Punycode | `https://xn--bj0bj06e.kr/` | Converts the domain name in a domain, email address, or URL |
 | JWT / token | `header.payload.signature`, `payload.signature` | Decode only. Shows the header and payload of a 3-part JWT, or the first JSON object of a 2-part token. Does not verify signatures. |
 
 The decoders also accept text the way it is often copied: `xxd` and `hexdump -C` output, `{0x48, 0x69}`, `0b01001000`, `U+AC00`, `%uAC00`, Base64 ending in `%3D`, and JSON strings without their outer quotes.
@@ -25,7 +27,7 @@ When you paste text, the tool suggests the formats it looks like (for input up t
 
 For a JWT, the issue, start, and expiry times are shown in your time zone, along with a warning if the token is expired or unsigned.
 
-URL, Base64, Hex, and Binary input can also be read as EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, or Windows-1252 text. If the result is not text, its bytes are shown as hex, with a preview for PNG, JPEG, GIF, and WebP images. **Save** downloads the result as a file.
+URL, Base64, Hex, Binary, and quoted-printable input can also be read as EUC-KR, Shift_JIS, GB18030, Big5, UTF-16LE, or Windows-1252 text. If the result is not text, its bytes are shown as hex, with a preview for PNG, JPEG, GIF, and WebP images. **Save** downloads the result as a file.
 
 **Open file**, or drop a file on the page, to use a file of up to 20 MB as the input. Base64, Hex, and Binary encoding keep every byte; other formats need UTF-8 text.
 

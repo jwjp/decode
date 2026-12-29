@@ -28,7 +28,45 @@ test('files are encoded byte for byte', () => {
 
 test('encoded text decodes back to the original, including Unicode and controls', () => {
   const original = '한 글 😀 & < > " \' \\ \\u0041\n';
-  for (const format of Object.keys(encoders).filter((format) => format !== 'html')) {
+  for (const format of Object.keys(encoders).filter((format) => !['html', 'punycode'].includes(format))) {
     assert.equal(decoders[format](encoders[format](original)), original, format);
   }
+});
+
+test('Unicode and byte options', () => {
+  assert.equal(encoders.unicode('한👋', { surrogatePairs: true }), '\\uD55C\\uD83D\\uDC4B');
+  assert.equal(encoders.hex('한', { separateBytes: false }), 'ED959C');
+  assert.equal(encoders.binary('Hi', { separateBytes: false }), '0100100001101001');
+  assert.equal(byteEncoders.hex(Uint8Array.of(1, 255), { separateBytes: false }), '01FF');
+});
+
+test('quoted-printable encoding follows the line rules', () => {
+  const encode = encoders['quoted-printable'];
+  assert.equal(encode('a=b é'), 'a=3Db =C3=A9');
+  assert.equal(encode('end \nnext\t\r\n'), 'end=20\nnext=09\r\n');
+  assert.equal(encode('a'.repeat(76)), 'a'.repeat(76));
+  assert.equal(encode('a'.repeat(77)), `${'a'.repeat(75)}=\r\naa`);
+  const long = '한글 👋 text '.repeat(40);
+  assert.ok(encode(long).split('\r\n').every((line) => line.length <= 76));
+  assert.equal(decoders['quoted-printable'](encode(long)), long);
+});
+
+test('email subjects become encoded words that split between characters', () => {
+  const encode = (text) => encoders['quoted-printable'](text, { emailHeader: true });
+  assert.equal(encode('plain ASCII'), 'plain ASCII');
+  assert.equal(encode('한글'), '=?UTF-8?B?7ZWc6riA?=');
+  const long = '안내 메일 👋 '.repeat(20);
+  const words = encode(long).split('\r\n ');
+  assert.ok(words.length > 1 && words.every((word) => word.length <= 75));
+  for (const word of words) assert.ok(long.includes(decoders['quoted-printable'](word)));
+  assert.equal(decoders['quoted-printable'](encode(long)), long);
+});
+
+test('Punycode encoding changes only the domain name', () => {
+  const encode = encoders.punycode;
+  assert.equal(encode('한글.kr'), 'xn--bj0bj06e.kr');
+  assert.equal(encode('https://me@BÜCHER.example:8080/책?q=책'), 'https://me@xn--bcher-kva.example:8080/책?q=책');
+  assert.equal(encode('홍길동@한글.kr\r\nexample.com\nmailto:a@한글.kr'), '홍길동@xn--bj0bj06e.kr\r\nexample.com\nmailto:a@xn--bj0bj06e.kr');
+  assert.equal(encode('https://example.com/경로'), 'https://example.com/경로');
+  assert.throws(() => encode('안녕 세계'), { code: 'invalidDomain' });
 });
